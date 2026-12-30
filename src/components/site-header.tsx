@@ -47,8 +47,8 @@ export function SiteHeader({
       )}
     >
       <div className="mx-auto flex h-16 max-w-7xl items-center gap-10 px-4 sm:px-6 min-[83rem]:px-0">
-        {/* Brand */}
-        <Link href="/" className="flex items-center gap-2.5">
+        {/* Brand. It and the actions share the spare width, which centres the nav. */}
+        <Link href="/" className="flex items-center gap-2.5 md:flex-1">
           <img src={envConfigs.app_logo} alt="" className="size-8" />
           <span className="wordmark text-lg whitespace-nowrap">
             {envConfigs.app_name}
@@ -56,7 +56,7 @@ export function SiteHeader({
         </Link>
 
         {/* Desktop nav */}
-        <nav className="ml-auto hidden items-center gap-7 md:flex">
+        <nav className="hidden items-center gap-7 whitespace-nowrap md:flex">
           {navLinks?.map((link) =>
             isExternalHref(link.href) ? (
               <a
@@ -82,7 +82,7 @@ export function SiteHeader({
         </nav>
 
         {/* Desktop actions */}
-        <div className="hidden items-center gap-3 md:flex">
+        <div className="hidden flex-1 items-center justify-end gap-3 md:flex">
           <LocaleSelector />
           {user ? (
             <SiteUserMenu
