@@ -15,10 +15,10 @@ export function Blog({ posts }: { posts: BlogPost[] }) {
   if (posts.length === 0) return null;
 
   return (
-    <section id="blog" className="px-4 py-24 sm:py-32">
+    <section id="blog" className="px-4 py-16 sm:py-24">
       <div className="mx-auto max-w-5xl">
-        <div className="mb-20 text-center">
-          <h2 className="font-serif text-4xl font-normal tracking-tight sm:text-5xl">
+        <div className="mb-10 text-center">
+          <h2 className="display text-5xl sm:text-6xl">
             {m['landing.blog.title']()}
           </h2>
           <p className="text-muted-foreground mx-auto mt-5 max-w-lg">

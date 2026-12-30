@@ -44,7 +44,8 @@ export type PricingProduct = {
 };
 
 /**
- * Default demo catalog. Replace with your real products when launching.
+ * One credit buys one SeeAPI credit of work (src/config/generation.ts), so keep
+ * the price per credit well above what SeeAPI charges for one.
  * Keys MUST match what the pricing UI sends as product_id.
  */
 export const pricingCatalog: Record<string, PricingProduct> = {
@@ -56,7 +57,7 @@ export const pricingCatalog: Record<string, PricingProduct> = {
     type: PaymentType.SUBSCRIPTION,
     priceInCents: 900,
     currency: 'usd',
-    credits: 5000,
+    credits: 1000,
     plan: {
       name: 'Starter',
       interval: PaymentInterval.MONTH,
@@ -71,20 +72,20 @@ export const pricingCatalog: Record<string, PricingProduct> = {
     type: PaymentType.SUBSCRIPTION,
     priceInCents: 2900,
     currency: 'usd',
-    credits: 50000,
+    credits: 3600,
     plan: { name: 'Pro', interval: PaymentInterval.MONTH, intervalCount: 1 },
   },
   enterprise_monthly: {
     productId: 'enterprise_monthly',
-    productName: 'Enterprise',
-    planName: 'Enterprise',
-    description: 'Enterprise Monthly',
+    productName: 'Studio',
+    planName: 'Studio',
+    description: 'Studio Monthly',
     type: PaymentType.SUBSCRIPTION,
     priceInCents: 9900,
     currency: 'usd',
-    credits: 500000,
+    credits: 13500,
     plan: {
-      name: 'Enterprise',
+      name: 'Studio',
       interval: PaymentInterval.MONTH,
       intervalCount: 1,
     },
@@ -97,7 +98,7 @@ export const pricingCatalog: Record<string, PricingProduct> = {
     type: PaymentType.SUBSCRIPTION,
     priceInCents: 8600,
     currency: 'usd',
-    credits: 60000,
+    credits: 12000,
     plan: { name: 'Starter', interval: PaymentInterval.YEAR, intervalCount: 1 },
   },
   pro_yearly: {
@@ -108,53 +109,53 @@ export const pricingCatalog: Record<string, PricingProduct> = {
     type: PaymentType.SUBSCRIPTION,
     priceInCents: 27800,
     currency: 'usd',
-    credits: 600000,
+    credits: 43200,
     plan: { name: 'Pro', interval: PaymentInterval.YEAR, intervalCount: 1 },
   },
   enterprise_yearly: {
     productId: 'enterprise_yearly',
-    productName: 'Enterprise',
-    planName: 'Enterprise',
-    description: 'Enterprise Yearly',
+    productName: 'Studio',
+    planName: 'Studio',
+    description: 'Studio Yearly',
     type: PaymentType.SUBSCRIPTION,
     priceInCents: 95000,
     currency: 'usd',
-    credits: 6000000,
+    credits: 162000,
     plan: {
-      name: 'Enterprise',
+      name: 'Studio',
       interval: PaymentInterval.YEAR,
       intervalCount: 1,
     },
   },
-  starter_lifetime: {
-    productId: 'starter_lifetime',
-    productName: 'Starter',
-    planName: 'Starter Lifetime',
-    description: 'Starter Lifetime',
+  pack_small: {
+    productId: 'pack_small',
+    productName: 'Small pack',
+    planName: 'Small pack',
+    description: 'Small pack',
+    type: PaymentType.ONE_TIME,
+    priceInCents: 1500,
+    currency: 'usd',
+    credits: 1400,
+  },
+  pack_medium: {
+    productId: 'pack_medium',
+    productName: 'Medium pack',
+    planName: 'Medium pack',
+    description: 'Medium pack',
+    type: PaymentType.ONE_TIME,
+    priceInCents: 4900,
+    currency: 'usd',
+    credits: 5000,
+  },
+  pack_large: {
+    productId: 'pack_large',
+    productName: 'Large pack',
+    planName: 'Large pack',
+    description: 'Large pack',
     type: PaymentType.ONE_TIME,
     priceInCents: 14900,
     currency: 'usd',
-    credits: 100000,
-  },
-  pro_lifetime: {
-    productId: 'pro_lifetime',
-    productName: 'Pro',
-    planName: 'Pro Lifetime',
-    description: 'Pro Lifetime',
-    type: PaymentType.ONE_TIME,
-    priceInCents: 49900,
-    currency: 'usd',
-    credits: 1000000,
-  },
-  enterprise_lifetime: {
-    productId: 'enterprise_lifetime',
-    productName: 'Enterprise',
-    planName: 'Enterprise Lifetime',
-    description: 'Enterprise Lifetime',
-    type: PaymentType.ONE_TIME,
-    priceInCents: 199900,
-    currency: 'usd',
-    credits: 10000000,
+    credits: 16000,
   },
 
   // Guest posts (see src/modules/guest-posts). Published permanently, every

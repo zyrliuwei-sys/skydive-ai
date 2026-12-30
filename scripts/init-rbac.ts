@@ -19,6 +19,12 @@ import { adminScopes } from '../src/lib/admin-operations';
 // ─── Create DB connection based on provider ─────────────────────────────────
 async function createScriptDb() {
   const provider = process.env.DATABASE_PROVIDER || 'sqlite';
+  if (provider === 'd1') {
+    console.error(
+      'D1 uses a Worker binding. Seed a temporary SQLite database with an explicit DATABASE_PROVIDER=sqlite and DATABASE_URL, then import the seed into D1.'
+    );
+    process.exit(1);
+  }
   const url = process.env.DATABASE_URL || 'file:data/local.db';
 
   if (provider === 'postgres' || provider === 'postgresql') {

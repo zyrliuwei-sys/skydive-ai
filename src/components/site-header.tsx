@@ -1,17 +1,14 @@
 'use client';
 
 import { useState } from 'react';
-import { ArrowRight, Menu, X } from 'lucide-react';
+import { Menu, X } from 'lucide-react';
 
 import { useSession } from '@/core/auth/client';
 import { Link } from '@/core/i18n/navigation';
 import { envConfigs } from '@/config';
-import { cn } from '@/lib/utils';
 import { m } from '@/paraglide/messages.js';
 import { LocaleSelector } from '@/components/locale-selector';
 import { SiteUserMenu } from '@/components/site-user-menu';
-import { ThemeToggle } from '@/components/theme-toggle';
-import { buttonVariants } from '@/components/ui/button';
 
 export interface NavLink {
   href: string;
@@ -23,17 +20,28 @@ export interface NavLink {
 /** Off-site URLs render as plain <a>; internal paths use the locale-aware Link. */
 const isExternalHref = (href: string) => /^https?:\/\//.test(href);
 
-export function SiteHeader({ navLinks }: { navLinks?: NavLink[] }) {
+const ctaClass =
+  'bg-dusk focus-visible:ring-ring inline-flex h-9 items-center rounded-md px-4 text-sm font-semibold text-white outline-none hover:brightness-110 focus-visible:ring-2';
+
+export function SiteHeader({
+  navLinks,
+  ctaHref = '/settings',
+}: {
+  navLinks?: NavLink[];
+  /** Where the main button leads. */
+  ctaHref?: string;
+}) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const { data: session } = useSession();
   const user = session?.user;
 
   return (
-    <header className="bg-background/80 sticky top-0 z-50 w-full backdrop-blur-sm">
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
+    <header className="bg-background/90 text-foreground sticky top-0 z-50 w-full backdrop-blur-md">
+      <div className="mx-auto flex h-16 max-w-[90rem] items-center gap-10 px-4 sm:px-6">
         {/* Brand */}
-        <Link href="/" className="flex items-center">
-          <span className="font-serif text-lg italic">
+        <Link href="/" className="flex items-center gap-2.5">
+          <img src={envConfigs.app_logo} alt="" className="size-8" />
+          <span className="font-serif text-2xl font-semibold italic">
             {envConfigs.app_name}
           </span>
         </Link>
@@ -47,7 +55,7 @@ export function SiteHeader({ navLinks }: { navLinks?: NavLink[] }) {
                 href={link.href}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-muted-foreground hover:text-foreground text-sm transition-colors"
+                className="text-foreground/85 hover:text-foreground text-[0.95rem] font-medium transition-colors"
               >
                 {link.label}
               </a>
@@ -56,7 +64,7 @@ export function SiteHeader({ navLinks }: { navLinks?: NavLink[] }) {
                 key={link.href}
                 href={link.href}
                 target={link.external ? '_blank' : undefined}
-                className="text-muted-foreground hover:text-foreground text-sm transition-colors"
+                className="text-foreground/85 hover:text-foreground text-[0.95rem] font-medium transition-colors"
               >
                 {link.label}
               </Link>
@@ -65,9 +73,8 @@ export function SiteHeader({ navLinks }: { navLinks?: NavLink[] }) {
         </nav>
 
         {/* Desktop actions */}
-        <div className="hidden items-center gap-3 md:flex">
+        <div className="ml-auto hidden items-center gap-3 md:flex">
           <LocaleSelector />
-          <ThemeToggle />
           {user ? (
             <SiteUserMenu
               name={user.name || 'User'}
@@ -75,16 +82,23 @@ export function SiteHeader({ navLinks }: { navLinks?: NavLink[] }) {
               image={user.image}
             />
           ) : (
-            <Link href="/settings" className={cn(buttonVariants(), 'gap-1.5')}>
-              {m['common.nav.get_started']()}
-              <ArrowRight className="size-4" />
-            </Link>
+            <>
+              <Link
+                href="/sign-in"
+                className="hover:bg-secondary focus-visible:ring-ring inline-flex h-9 items-center rounded-md border px-4 text-sm font-semibold outline-none focus-visible:ring-2"
+              >
+                {m['common.sign.sign_in_title']()}
+              </Link>
+              <Link href={ctaHref} className={ctaClass}>
+                {m['common.nav.get_started']()}
+              </Link>
+            </>
           )}
         </div>
 
         {/* Mobile toggle */}
         <button
-          className="p-2 md:hidden"
+          className="ml-auto p-2 md:hidden"
           onClick={() => setMobileOpen(!mobileOpen)}
           aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
           aria-expanded={mobileOpen}
@@ -124,7 +138,6 @@ export function SiteHeader({ navLinks }: { navLinks?: NavLink[] }) {
           </nav>
           <div className="border-border mt-3 flex items-center gap-2 border-t pt-3">
             <LocaleSelector />
-            <ThemeToggle />
             <div className="flex-1" />
             {user ? (
               <SiteUserMenu
@@ -134,8 +147,8 @@ export function SiteHeader({ navLinks }: { navLinks?: NavLink[] }) {
               />
             ) : (
               <Link
-                href="/settings"
-                className={cn(buttonVariants(), 'gap-1.5')}
+                href={ctaHref}
+                className={ctaClass}
                 onClick={() => setMobileOpen(false)}
               >
                 {m['common.nav.get_started']()}

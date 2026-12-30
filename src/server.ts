@@ -26,8 +26,17 @@ function ensureCloudflareEnv(): Promise<void> {
         (globalThis as any).__CF_ENV__ = mod.env;
         ensureDefaultUserAgent();
       })
-      .catch(() => {
-        // Not running on Cloudflare Workers — nothing to stash.
+      .catch(async () => {
+        // Nitro runs the dev server in its own context. Install the binding
+        // here so the first request waits for it, just as on Workers.
+        if (import.meta.env.DEV && envConfigs.database_provider === 'd1') {
+          const { connectDevD1 } = await import('./core/db/d1-dev');
+          (globalThis as any).__CF_ENV__ = await connectDevD1();
+        }
+      })
+      .catch((error) => {
+        cfEnvPromise = null;
+        throw error;
       });
   }
   return cfEnvPromise;

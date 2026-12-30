@@ -7,33 +7,27 @@ import {
   AccordionTrigger,
 } from '@/components/ui/accordion';
 
-const FAQ_KEYS = [
-  'stack',
-  'payment',
-  'database',
-  'customize',
-  'license',
-] as const;
+const FAQ_KEYS = ['start', 'credits', 'failed', 'time', 'prompt'] as const;
 
 export function FAQ() {
   return (
-    <section id="faq" className="px-4 py-24 sm:py-32">
-      <div className="mx-auto max-w-3xl">
-        <div className="mb-16 text-center">
-          <h2 className="font-serif text-4xl font-medium tracking-tight sm:text-5xl">
+    <section id="faq" className="px-4 py-16 sm:px-6 sm:py-24">
+      <div className="mx-auto grid max-w-6xl gap-10 lg:grid-cols-[2fr_3fr]">
+        <div>
+          <h2 className="display text-5xl sm:text-6xl">
             {m['landing.faq.title']()}
           </h2>
-          <p className="text-muted-foreground mt-5">
+          <p className="text-muted-foreground mt-4 text-lg">
             {m['landing.faq.description']()}
           </p>
         </div>
         <Accordion className="w-full">
           {FAQ_KEYS.map((key) => (
             <AccordionItem key={key} value={key}>
-              <AccordionTrigger className="cursor-pointer py-6 text-left text-base font-medium hover:no-underline">
+              <AccordionTrigger className="cursor-pointer py-5 text-left text-lg font-medium hover:no-underline">
                 {tDynamic(`landing.faq.${key}.question`)}
               </AccordionTrigger>
-              <AccordionContent className="text-muted-foreground pb-6 leading-relaxed">
+              <AccordionContent className="text-muted-foreground pb-6 text-base leading-relaxed">
                 {tDynamic(`landing.faq.${key}.answer`)}
               </AccordionContent>
             </AccordionItem>

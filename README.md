@@ -146,6 +146,18 @@ CONFIG_ENCRYPTION_KEY=          # encrypts secrets saved in admin Settings
 
 See [.env.example](./.env.example) for the full list.
 
+### Use the same D1 database locally and on Workers
+
+Set `DATABASE_PROVIDER=d1` and leave `DATABASE_URL` empty in `.env.development`.
+In `wrangler.jsonc`, set `remote` to `true` on the `DB` binding and omit
+`preview_database_id`. Sign in with `pnpm exec wrangler login` and run `pnpm dev`.
+Local changes immediately affect the remote database. The D1 test suite uses
+an isolated database.
+
+Keep `CONFIG_ENCRYPTION_KEY` the same across environments so both can read
+encrypted settings. Generate SQL with `pnpm db:generate`, review it and apply
+it with `pnpm exec wrangler d1 migrations apply DB --remote`.
+
 ## License
 
 This is proprietary software. See [LICENSE](./LICENSE) for the full license agreement.

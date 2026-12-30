@@ -17,6 +17,14 @@ const dialectMap: Record<string, 'sqlite' | 'postgresql' | 'mysql' | 'turso'> =
 
 const dialect = dialectMap[provider] || 'sqlite';
 
+// D1 uses SQLite SQL, but Wrangler owns the connection. Without this branch,
+// push/migrate/studio would silently open the previous local SQLite database.
+if (provider === 'd1' && !process.argv.includes('generate')) {
+  throw new Error(
+    'For D1, use pnpm db:generate and apply reviewed migrations with wrangler d1 migrations apply DB --remote.'
+  );
+}
+
 // Turso is a remote libsql database: it needs an auth token in addition to the
 // libsql:// URL. Other dialects (sqlite/postgres/mysql) use the URL alone.
 const dbCredentials =

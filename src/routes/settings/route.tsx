@@ -1,5 +1,6 @@
 import { createFileRoute, Outlet } from '@tanstack/react-router';
 import {
+  Clapperboard,
   Coins,
   CreditCard,
   Home,
@@ -29,6 +30,11 @@ function SettingsLayout() {
   // Optional pages an admin switches in Settings → Users → User Features.
   const features = useUserFeatures();
   const navItems: (NavItem & { show?: boolean })[] = [
+    {
+      href: '/create',
+      label: m['settings.nav.create'](),
+      icon: Clapperboard,
+    },
     {
       href: '/settings',
       label: m['settings.nav.overview'](),

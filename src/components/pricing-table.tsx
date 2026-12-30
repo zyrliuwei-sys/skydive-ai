@@ -14,8 +14,7 @@ import { Button } from '@/components/ui/button';
 type IconComponent = ComponentType<SVGProps<SVGSVGElement>>;
 
 export type PricingFeature =
-  | string
-  | { icon?: IconComponent; label: string; tooltip?: string };
+  string | { icon?: IconComponent; label: string; tooltip?: string };
 
 export interface PricingPlan {
   id: string;
@@ -148,20 +147,20 @@ export function PricingTable({
             className={cn(
               'border-border relative flex flex-col rounded-2xl border p-8 transition-all',
               plan.featured
-                ? 'bg-card ring-foreground/10 shadow-md ring-1'
+                ? 'bg-card border-primary'
                 : 'bg-background hover:border-foreground/30'
             )}
           >
             {/* Plan name */}
             {plan.name && (
-              <p className="text-foreground mb-2 text-sm font-medium">
+              <p className="text-foreground mb-2 text-lg font-semibold">
                 {plan.name}
               </p>
             )}
 
             {/* Price */}
             <div className="mb-2 flex items-baseline gap-1">
-              <span className="font-serif text-5xl tracking-tight">
+              <span className="font-serif text-6xl font-semibold">
                 {plan.price}
               </span>
               {plan.interval && (
@@ -186,7 +185,7 @@ export function PricingTable({
             {/* CTA — full-width pill */}
             <Button
               variant={plan.featured ? 'default' : 'outline'}
-              className="h-10 w-full rounded-full text-sm font-medium"
+              className="h-11 w-full rounded-lg text-base font-semibold"
               onClick={() => handleCheckout(plan)}
               disabled={loadingId === plan.id}
             >

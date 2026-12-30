@@ -32,6 +32,7 @@
     "test:indexnow": "node --import tsx --test tests/indexnow.test.ts tests/indexnow-installer.test.mjs",
     "test:guest-posts": "node --import tsx --test tests/guest-posts.test.ts tests/guest-post-notify.test.ts",
     "test:payment": "node --import tsx --test tests/payment-idempotency.test.ts tests/payment-guards.test.ts tests/refund.test.ts",
+    "test:generations": "node --import tsx --test tests/generations.test.ts",
     "test:atomic": "node --import tsx --test tests/atomic.test.ts",
     "test:atomic:d1": "ATOMIC_D1=1 node --import tsx --test tests/atomic.test.ts",
     "test:atomic:pg": "TSX_TSCONFIG_PATH=tests/tsconfig.pg.json node --import tsx --test tests/atomic.test.ts"
@@ -49,7 +50,8 @@
     "@fontsource-variable/inter": "^5.3.0",
     "@fontsource-variable/nunito": "^5.3.0",
     "@fontsource-variable/source-serif-4": "^5.3.1",
-    "@fontsource/libre-baskerville": "^5.3.0",
+    "@fontsource/barlow": "^6.0.1",
+    "@fontsource/barlow-condensed": "^6.0.1",
     "@libsql/client": "^0.14.0",
     "@mdx-js/react": "^3.1.1",
     "@modelcontextprotocol/server": "^2.4.0",

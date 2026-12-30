@@ -1,5 +1,129 @@
 import { normalizeSeeApiConfigs } from '@/config/seeapi';
 
+import {
+  AITaskStatus,
+  type AIConfigs,
+  type AIGenerateParams,
+  type AIProvider,
+  type AITaskResult,
+} from './types';
+
+export interface SeeApiConfigs extends AIConfigs {
+  baseUrl: string;
+  apiKey: string;
+}
+
+/**
+ * A SeeAPI call that failed. `retryable` means the outcome is unknown or
+ * temporary (network, timeout, 409 in progress, 429, 5xx): the task may exist,
+ * so resend with the same idempotency key instead of refunding.
+ */
+export class SeeApiError extends Error {
+  constructor(
+    message: string,
+    readonly retryable: boolean,
+    readonly status?: number
+  ) {
+    super(message);
+    this.name = 'SeeApiError';
+  }
+}
+
+/** SeeAPI generations. Docs: https://www.seeapi.com/docs/create-generation/ */
+export class SeeApiProvider implements AIProvider {
+  readonly name = 'seeapi';
+
+  constructor(readonly configs: SeeApiConfigs) {}
+
+  /**
+   * `options`: { endpoint, input, idempotencyKey }. Resending the same key
+   * with an identical body returns the original task.
+   */
+  async generate({
+    params,
+  }: {
+    params: AIGenerateParams;
+  }): Promise<AITaskResult> {
+    const { endpoint, input, idempotencyKey } = params.options;
+    return this.request('/v1/generations', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Idempotency-Key': idempotencyKey,
+      },
+      body: JSON.stringify({ model: params.model, endpoint, input }),
+    });
+  }
+
+  async query({ taskId }: { taskId: string }): Promise<AITaskResult> {
+    return this.request(`/v1/generations/${encodeURIComponent(taskId)}`);
+  }
+
+  private async request(
+    path: string,
+    init: RequestInit = {}
+  ): Promise<AITaskResult> {
+    let response: Response;
+    let data: any;
+    try {
+      response = await fetch(`${this.configs.baseUrl}${path}`, {
+        ...init,
+        headers: {
+          Accept: 'application/json',
+          Authorization: `Bearer ${this.configs.apiKey}`,
+          ...init.headers,
+        },
+        redirect: 'error',
+        signal: AbortSignal.timeout(20_000),
+      });
+      data = response.ok ? await response.json() : undefined;
+    } catch {
+      throw new SeeApiError('SeeAPI could not be reached', true);
+    }
+    // Provider error bodies can contain diagnostics. Report the status only.
+    if (!response.ok) {
+      await response.body?.cancel().catch(() => {});
+      throw new SeeApiError(
+        `SeeAPI request failed (HTTP ${response.status})`,
+        [408, 409, 425, 429].includes(response.status) ||
+          response.status >= 500,
+        response.status
+      );
+    }
+    const generation = data?.generation;
+    if (typeof generation?.id !== 'string') {
+      throw new SeeApiError('SeeAPI returned an unexpected response', true);
+    }
+    const assets = (generation.result?.assets ?? []).filter(
+      (a: any) => typeof a?.url === 'string' && a.url.startsWith('https://')
+    );
+    return {
+      taskId: generation.id,
+      taskStatus: mapSeeApiStatus(generation.status),
+      taskResult: {
+        assets: assets.map((a: any) => ({
+          type: String(a.type ?? ''),
+          url: a.url,
+        })),
+      },
+    };
+  }
+}
+
+function mapSeeApiStatus(status: string): AITaskStatus {
+  switch (status) {
+    case 'succeeded':
+      return AITaskStatus.SUCCESS;
+    case 'failed':
+    case 'canceled':
+    case 'refunded':
+    case 'expired':
+      return AITaskStatus.FAILED;
+    default:
+      return AITaskStatus.PROCESSING;
+  }
+}
+
 /** Verify credentials without creating a generation or consuming model credits. */
 export async function testSeeApiConnection(
   configs: Record<string, string>

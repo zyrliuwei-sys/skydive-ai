@@ -1,44 +1,28 @@
-import { ArrowRight } from 'lucide-react';
-
-import { Link } from '@/core/i18n/navigation';
-import { envConfigs } from '@/config';
-import { cn } from '@/lib/utils';
+import { useRouter } from '@/core/i18n/navigation';
 import { m } from '@/paraglide/messages.js';
-import { buttonVariants } from '@/components/ui/button';
-import { DotPattern } from '@/components/ui/dot-pattern';
+import { Composer } from '@/blocks/composer';
+import { LoopVideo } from '@/components/loop-video';
 
 export function Hero() {
+  const router = useRouter();
+
   return (
-    <section className="relative isolate flex flex-col items-center justify-center overflow-hidden px-4 pt-24 pb-20 sm:pt-40 sm:pb-32">
-      <DotPattern
-        className={cn(
-          '[mask-image:radial-gradient(ellipse_at_center,white,transparent_75%)]',
-          'text-foreground/15'
-        )}
+    <section className="relative isolate flex min-h-[min(100svh,56rem)] flex-col justify-end px-4 pt-64 pb-10 sm:px-6 sm:pt-72 sm:pb-14">
+      <LoopVideo
+        eager
+        src="/media/hero.mp4"
+        poster="/media/hero.jpg"
+        className="absolute inset-0 -z-10"
       />
-      <div className="relative max-w-3xl space-y-8 text-center">
-        <p className="text-muted-foreground text-xs tracking-[0.25em] uppercase">
-          {envConfigs.app_name}
-        </p>
-        <h1 className="text-foreground font-serif text-5xl leading-[1.1] font-normal tracking-tight sm:text-6xl lg:text-7xl">
+      <div className="from-background via-background/60 absolute inset-x-0 bottom-0 -z-10 h-3/5 bg-linear-to-t to-transparent" />
+      <div className="mx-auto w-full max-w-5xl">
+        <h1 className="display text-5xl text-white sm:text-7xl">
           {m['landing.hero.headline']()}
         </h1>
-        <p className="text-muted-foreground mx-auto max-w-2xl text-lg leading-relaxed sm:text-xl">
+        <p className="mt-3 mb-7 max-w-xl text-lg text-white/90 sm:text-xl">
           {m['landing.hero.subheadline']()}
         </p>
-
-        <div className="flex items-center justify-center gap-3 pt-4">
-          <Link
-            href="/pricing"
-            className={cn(
-              buttonVariants({ size: 'lg' }),
-              'h-12 gap-2 rounded-full px-8'
-            )}
-          >
-            {m['landing.hero.cta']()}
-            <ArrowRight className="size-4" />
-          </Link>
-        </div>
+        <Composer onCreated={() => router.push('/create')} />
       </div>
     </section>
   );

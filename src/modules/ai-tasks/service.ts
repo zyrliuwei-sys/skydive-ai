@@ -1,9 +1,9 @@
-import { and, desc, eq, isNull } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNull } from 'drizzle-orm';
 
 import { db } from '@/core/db';
-import { atomic, AtomicGuardError } from '@/core/db/atomic';
+import { atomic, AtomicGuardError, guard } from '@/core/db/atomic';
 import { aiTask } from '@/config/db/schema';
-import { planConsume, revoke } from '@/modules/credits/service';
+import { planConsume, planRevoke } from '@/modules/credits/service';
 import { getUuid } from '@/lib/hash';
 
 export enum AITaskStatus {
@@ -13,6 +13,12 @@ export enum AITaskStatus {
   FAILED = 'failed',
   CANCELED = 'canceled',
 }
+
+/** Not settled yet. Success, failure and cancellation are final. */
+export const ACTIVE_STATUSES: string[] = [
+  AITaskStatus.PENDING,
+  AITaskStatus.PROCESSING,
+];
 
 /**
  * Create an AI task with optional credit consumption.
@@ -37,6 +43,7 @@ export async function createTask(params: {
       provider,
       model,
       prompt,
+      options: options === undefined ? undefined : JSON.stringify(options),
       status: AITaskStatus.PENDING,
       costCredits: costCredits || 0,
     };
@@ -82,8 +89,18 @@ export async function createTask(params: {
   throw new Error('Insufficient credits');
 }
 
+/** Record the provider's task id once it accepts the job. */
+export async function attachProviderTask(id: string, providerTaskId: string) {
+  await db()
+    .update(aiTask)
+    .set({ taskId: providerTaskId, status: AITaskStatus.PROCESSING })
+    .where(and(eq(aiTask.id, id), inArray(aiTask.status, ACTIVE_STATUSES)));
+}
+
 /**
- * Update task status. Revokes credits on failure.
+ * Update task status. Success and failure are final: a late or concurrent
+ * update is ignored, so a task is refunded at most once and never both
+ * refunded and delivered. The refund commits with the status.
  */
 export async function updateTask(params: {
   taskId: string;
@@ -92,32 +109,37 @@ export async function updateTask(params: {
 }) {
   const { taskId, status, taskResult } = params;
 
-  const [task] = await db()
-    .select()
-    .from(aiTask)
-    .where(eq(aiTask.id, taskId))
-    .limit(1);
-
+  const task = await findTask(taskId);
   if (!task) throw new Error('Task not found');
+  if (!ACTIVE_STATUSES.includes(task.status)) return;
 
-  // Update task
-  const updateData: any = { status };
-  if (taskResult) {
-    updateData.taskResult = JSON.stringify(taskResult);
+  const updateData: Partial<typeof aiTask.$inferInsert> = { status };
+  if (taskResult) updateData.taskResult = JSON.stringify(taskResult);
+
+  let refund: Awaited<ReturnType<typeof planRevoke>> = null;
+  if (
+    [AITaskStatus.FAILED, AITaskStatus.CANCELED].includes(status) &&
+    task.taskInfo
+  ) {
+    const { creditId } = JSON.parse(task.taskInfo);
+    if (creditId) refund = await planRevoke(creditId);
   }
 
-  await db().update(aiTask).set(updateData).where(eq(aiTask.id, taskId));
-
-  // Revoke credits on failure
-  if (status === AITaskStatus.FAILED && task.taskInfo) {
-    try {
-      const info = JSON.parse(task.taskInfo as string);
-      if (info.creditId) {
-        await revoke(info.creditId);
-      }
-    } catch {
-      // Ignore parse errors
-    }
+  try {
+    await atomic((q) => [
+      guard({
+        table: aiTask,
+        column: 'userId',
+        where: eq(aiTask.id, taskId),
+        require: inArray(aiTask.status, ACTIVE_STATUSES),
+        message: 'Task already settled',
+      }),
+      q.update(aiTask).set(updateData).where(eq(aiTask.id, taskId)),
+      ...(refund ? refund.steps(q) : []),
+    ]);
+  } catch (error) {
+    if (error instanceof AtomicGuardError) return; // settled by another request
+    throw error;
   }
 }
 

@@ -24,8 +24,7 @@ function getD1Binding(): D1Database {
   const binding = env?.DB;
   if (!binding) {
     throw new Error(
-      'D1 binding "DB" not found. DATABASE_PROVIDER=d1 only works on Cloudflare Workers ' +
-        'with a d1_databases binding named "DB" in wrangler.jsonc.'
+      'D1 binding "DB" not found. Configure the DB binding in wrangler.jsonc and use pnpm dev or Cloudflare Workers.'
     );
   }
   return binding as D1Database;

@@ -14,6 +14,10 @@ import * as schema from '../src/config/db/schema';
 // ─── Create DB connection based on provider ─────────────────────────────────
 async function createScriptDb() {
   const provider = process.env.DATABASE_PROVIDER || 'sqlite';
+  if (provider === 'd1') {
+    console.error('For D1, assign roles in the admin console under Users.');
+    process.exit(1);
+  }
   const url = process.env.DATABASE_URL || 'file:data/local.db';
 
   if (provider === 'postgres' || provider === 'postgresql') {
