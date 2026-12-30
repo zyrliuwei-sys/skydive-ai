@@ -164,7 +164,7 @@ test('connection tests use only authenticated GET /v1/credits and never echo pro
     requests++;
     assert.equal(String(input), 'https://api.seeapi.com/v1/credits');
     assert.equal(init?.method, 'GET');
-    assert.equal(init?.redirect, 'error');
+    assert.equal(init?.redirect, 'manual');
     assert.equal(
       new Headers(init?.headers).get('Authorization'),
       `Bearer ${key}`

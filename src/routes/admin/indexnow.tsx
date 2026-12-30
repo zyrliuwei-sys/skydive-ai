@@ -327,9 +327,13 @@ function IndexNowPage() {
           </div>
           {result && (
             <div className="bg-muted space-y-1 rounded-md p-3 text-sm">
-              <p className="font-medium">
-                {m['admin.indexnow.result_count']({ count: result.submitted })}
-              </p>
+              {result.results.every((r) => r.ok) && (
+                <p className="font-medium">
+                  {m['admin.indexnow.result_count']({
+                    count: result.submitted,
+                  })}
+                </p>
+              )}
               {result.results.flatMap((r, i) =>
                 r.attempts.map((a, j) => (
                   <p

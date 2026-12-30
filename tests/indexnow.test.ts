@@ -246,7 +246,7 @@ test('submission deduplicates URLs, removes fragments, and stops after HTTP 202'
       assert.equal(body.host, 'indexnow.example.com');
       assert.equal(body.keyLocation, `${origin}/${key}.txt`);
       assert.deepEqual(body.urlList, [`${origin}/page`]);
-      assert.equal(options?.redirect, 'error');
+      assert.equal(options?.redirect, 'manual');
       assert.ok(options?.signal);
       return new Response('', { status: 202 });
     }
@@ -274,6 +274,21 @@ test('provider retries are bounded and never expose its response body', async (t
   assert.equal(result.results[0].ok, true);
   assert.equal(fetchMock.mock.callCount(), 3);
   assert.ok(!JSON.stringify(result).includes(key));
+});
+
+test('a redirect is a failure, never followed', async (t) => {
+  t.mock.method(
+    globalThis,
+    'fetch',
+    async () =>
+      new Response(null, {
+        status: 302,
+        headers: { Location: 'https://x.test' },
+      })
+  );
+  const result = await submitUrls(key, [origin]);
+  assert.equal(result.results[0].ok, false);
+  assert.equal(result.results[0].attempts[0].status, 302);
 });
 
 test('invalid ownership is reported without retrying on other engines', async (t) => {

@@ -11,7 +11,8 @@ import {
 // Database access stays behind server functions (dynamic import keeps
 // drizzle out of the client bundle), mirroring the analytics pattern.
 
-async function getDbPosts(): Promise<BlogPost[]> {
+/** Null when the database can't be read, which is not the same as no posts. */
+async function getDbPosts(): Promise<BlogPost[] | null> {
   try {
     const { listPublishedArticles } = await import('@/modules/posts/service');
     const rows = await listPublishedArticles();
@@ -28,21 +29,23 @@ async function getDbPosts(): Promise<BlogPost[]> {
     }));
   } catch {
     // Database not configured/reachable — local posts still render.
-    return [];
+    return null;
   }
 }
 
 /**
  * All blog posts: database posts merged with local MDX posts,
- * deduped by slug (database wins), newest first.
+ * deduped by slug (database wins), newest first. `empty` is true only when the
+ * database confirmed there are none, so an outage never marks the blog noindex.
  */
 export const getBlogPostsFn = createServerFn()
   .validator((data: { locale: string; limit?: number }) => data)
   .handler(async ({ data }) => {
     const dbPosts = await getDbPosts();
-    return mergePosts(dbPosts, getLocalPosts(data.locale), {
+    const posts = mergePosts(dbPosts ?? [], getLocalPosts(data.locale), {
       limit: data.limit,
     });
+    return { posts, empty: dbPosts !== null && posts.length === 0 };
   });
 
 /**

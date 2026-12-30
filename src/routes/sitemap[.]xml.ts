@@ -50,7 +50,7 @@ export const Route = createFileRoute('/sitemap.xml')({
   server: {
     handlers: {
       GET: async () => {
-        const entries: Entry[] = STATIC_PATHS.map((path) => ({
+        let entries: Entry[] = STATIC_PATHS.map((path) => ({
           path,
           changeFrequency: path === '/blog' ? 'daily' : 'weekly',
           priority: path === '' ? 1 : 0.8,
@@ -60,7 +60,7 @@ export const Route = createFileRoute('/sitemap.xml')({
         try {
           const { listPublishedArticles } =
             await import('@/modules/posts/service');
-          const rows = await listPublishedArticles().catch(() => []);
+          const rows = await listPublishedArticles();
           const dbPosts = rows.map((row) => ({
             slug: row.slug,
             title: row.title || row.slug,
@@ -69,6 +69,10 @@ export const Route = createFileRoute('/sitemap.xml')({
             source: 'db' as const,
           }));
           const posts = mergePosts(dbPosts, getLocalPosts(baseLocale));
+          // An empty blog is noindex, so it isn't listed until a post is up.
+          if (posts.length === 0) {
+            entries = entries.filter((entry) => entry.path !== '/blog');
+          }
           for (const post of posts) {
             entries.push({
               path: `/blog/${post.slug}`,

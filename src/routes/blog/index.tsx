@@ -14,11 +14,11 @@ import { getBlogPostsFn, getGuestPostsOpenFn } from '@/content/posts/server';
 export const Route = createFileRoute('/blog/')({
   loader: async () => {
     const locale = getLocale();
-    const [posts, guestPostsOpen] = await Promise.all([
+    const [{ posts, empty }, guestPostsOpen] = await Promise.all([
       getBlogPostsFn({ data: { locale } }),
       getGuestPostsOpenFn(),
     ]);
-    return { locale, posts, guestPostsOpen };
+    return { locale, posts, empty, guestPostsOpen };
   },
   head: ({ loaderData }) => {
     const locale = loaderData?.locale;
@@ -33,6 +33,8 @@ export const Route = createFileRoute('/blog/')({
           name: 'description',
           content: m['blog.description']({}, { locale: locale as any }),
         },
+        // An empty blog stays out of search (and the sitemap) until a post is up.
+        ...(loaderData?.empty ? [{ name: 'robots', content: 'noindex' }] : []),
       ],
       links: [
         { rel: 'canonical', href: urlFor(locale ?? 'en') },
