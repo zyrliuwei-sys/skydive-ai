@@ -7,6 +7,7 @@ import {
   modelsByMode,
   resolveSettings,
   SAMPLE_VIDEO_CREDITS,
+  SAMPLE_VIDEO_MODEL,
   type GenerationMode,
 } from '../src/config/generation';
 import { pricingCatalog } from '../src/config/pricing';
@@ -70,12 +71,24 @@ test('each photo model sends the image in the field it reads', () => {
   }
 });
 
-test('the price sheet quotes the default run: eight seconds of 720p', () => {
-  const model = findGenerationModel('text-to-video')!;
-  const settings = resolveSettings(model, {});
+test('the price sheet quotes eight seconds of 720p with the model it names', () => {
+  const settings = resolveSettings(SAMPLE_VIDEO_MODEL, {});
   assert.equal(settings.duration, 8);
   assert.equal(settings.resolution, '720p');
-  assert.equal(model.cost(settings), SAMPLE_VIDEO_CREDITS);
+  assert.equal(SAMPLE_VIDEO_MODEL.cost(settings), SAMPLE_VIDEO_CREDITS);
+});
+
+test('no clip is shorter than eight seconds, and the default offers three', () => {
+  for (const mode of ['text-to-video', 'image-to-video'] as const) {
+    for (const model of modelsByMode[mode]) {
+      assert.ok(Math.min(...model.durations!) >= 8, model.model);
+    }
+    const model = findGenerationModel(mode)!;
+    assert.deepEqual(model.durations, [8, 10, 15]);
+    assert.equal(resolveSettings(model, {}).resolution, '720p');
+    // Shorter lengths sent by an old page become the default.
+    assert.equal(resolveSettings(model, { duration: 4 }).duration, 8);
+  }
 });
 
 test('nine plans, each priced so a run keeps its margin', () => {

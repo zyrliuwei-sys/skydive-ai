@@ -49,16 +49,21 @@ function Chip<T extends string | number>({
   format?: (value: T) => string;
   onChange: (value: T) => void;
 }) {
+  const fixed = options.length < 2;
   return (
     <label className="relative inline-flex items-center">
       <span className="sr-only">{label}</span>
       <select
         value={value}
+        disabled={fixed}
         title={label}
         onChange={(e) =>
           onChange(options.find((o) => String(o) === e.target.value) as T)
         }
-        className="focus-visible:ring-ring bg-secondary hover:bg-border [&>option]:bg-card h-10 cursor-pointer appearance-none rounded-md pr-8 pl-3 text-sm font-medium transition-colors outline-none focus-visible:ring-2"
+        className={cn(
+          'focus-visible:ring-ring bg-secondary [&>option]:bg-card h-10 appearance-none rounded-md pl-3 text-sm font-medium transition-colors outline-none focus-visible:ring-2',
+          fixed ? 'pr-3 opacity-100' : 'hover:bg-border cursor-pointer pr-8'
+        )}
       >
         {options.map((o) => (
           <option key={o} value={o}>
@@ -66,7 +71,9 @@ function Chip<T extends string | number>({
           </option>
         ))}
       </select>
-      <ChevronDown className="pointer-events-none absolute right-2.5 size-3.5 opacity-70" />
+      {!fixed && (
+        <ChevronDown className="pointer-events-none absolute right-2.5 size-3.5 opacity-70" />
+      )}
     </label>
   );
 }

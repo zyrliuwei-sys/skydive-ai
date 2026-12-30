@@ -10,6 +10,7 @@ import { toast } from 'sonner';
 
 import { tDynamic } from '@/core/i18n/dynamic';
 import { apiGet, apiPatch, apiPost, type PageResult } from '@/lib/api-client';
+import { privatePageHead } from '@/lib/page-head';
 import { cn } from '@/lib/utils';
 import { m } from '@/paraglide/messages.js';
 import { DataTable, type Column } from '@/components/data-table';
@@ -519,6 +520,7 @@ function TicketsPage() {
 }
 
 export const Route = createFileRoute('/settings/tickets')({
+  head: () => privatePageHead(m['settings.tickets.title']()),
   component: () => (
     <FeatureGate feature="tickets">
       <TicketsPage />

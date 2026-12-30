@@ -78,7 +78,7 @@ function SettingsLayout() {
       href: '/settings/tickets',
       label: m['settings.nav.tickets'](),
       icon: LifeBuoy,
-      group: contentGroup,
+      group: accountGroup,
       show: features.tickets,
     },
   ].filter((item) => item.show !== false);

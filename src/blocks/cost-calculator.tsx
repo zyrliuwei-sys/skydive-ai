@@ -2,6 +2,7 @@ import { useId, useState } from 'react';
 
 import {
   SAMPLE_IMAGE_CREDITS as IMAGE,
+  SAMPLE_VIDEO_MODEL,
   SAMPLE_VIDEO_CREDITS as VIDEO,
 } from '@/config/generation';
 import { m } from '@/paraglide/messages.js';
@@ -76,7 +77,9 @@ export function CostCalculator({
         </h3>
         <div className="mt-8 space-y-8">
           <Amount
-            label={m['landing.pricing.calc_videos']()}
+            label={m['landing.pricing.calc_videos']({
+              model: SAMPLE_VIDEO_MODEL.label,
+            })}
             value={videos}
             max={maxVideos}
             step={1}

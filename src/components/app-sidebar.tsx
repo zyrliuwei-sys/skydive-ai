@@ -81,10 +81,10 @@ export function AppSidebar({
     }
   }
 
-  // The first nav item (dashboard root, e.g. /admin) matches exactly; everything
-  // else matches by path prefix so sub-routes light up their entry.
+  // The dashboard root (e.g. /admin, /settings) matches exactly; everything else
+  // matches by path prefix so sub-routes light up their entry.
   const isActiveHref = (href: string) =>
-    href === navItems[0]?.href
+    href === navItems[0]?.href || href === brandHref
       ? pathname === href
       : pathname === href || pathname.startsWith(href + '/');
 

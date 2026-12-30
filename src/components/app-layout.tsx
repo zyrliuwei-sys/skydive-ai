@@ -112,6 +112,9 @@ export function AppLayout({
     if (permissionsQuery.isPending) return;
 
     if (permissionsQuery.isError || !isAdmin) {
+      // Once: `router` is new on every render, so this effect runs again.
+      if (redirectingRef.current) return;
+      redirectingRef.current = true;
       router.replace(unauthorizedRedirect);
     }
   }, [

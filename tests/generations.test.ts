@@ -60,19 +60,19 @@ beforeEach(async () => {
   await db()
     .insert(schema.user)
     .values({ id: userId, name: 'U', email: `${userId}@example.test` });
-  await grant({ userId, credits: 1000 });
+  await grant({ userId, credits: 2000 });
 });
 const request = {
   mode: 'text-to-video' as const,
   model: 'wan-2-7',
   prompt: 'waves at dawn',
   resolution: '720p',
-  duration: 5,
+  duration: 8,
 };
 
 test('nothing is charged while the provider key is missing', async () => {
   await assert.rejects(startGeneration(userId, request), /not available/);
-  assert.equal(await getBalance(userId), 1000);
+  assert.equal(await getBalance(userId), 2000);
   await saveConfigs({ seeapi_api_key: 'test-key' });
 });
 
@@ -80,7 +80,7 @@ test('a run is charged the catalog price and delivers its file', async () => {
   reply = () => generation('processing');
   const started = await startGeneration(userId, request);
   assert.equal(started.status, 'processing');
-  assert.equal(await getBalance(userId), 212);
+  assert.equal(await getBalance(userId), 740);
   const body = JSON.parse(String(calls[0].init.body));
   assert.deepEqual(body, {
     model: 'wan-2-7',
@@ -90,7 +90,7 @@ test('a run is charged the catalog price and delivers its file', async () => {
       prompt: 'waves at dawn',
       aspect_ratio: '16:9',
       resolution: '720p',
-      duration_seconds: 5,
+      duration_seconds: 8,
       nsfw_checker: true,
     },
   });
@@ -99,7 +99,7 @@ test('a run is charged the catalog price and delivers its file', async () => {
   const done = await refreshGeneration(userId, started.id);
   assert.equal(done?.status, 'success');
   assert.deepEqual(done?.assets, [asset]);
-  assert.equal(await getBalance(userId), 212);
+  assert.equal(await getBalance(userId), 740);
   assert.equal((await listGenerations(userId, 1, 10)).length, 1);
 });
 
@@ -110,7 +110,7 @@ test('unsupported settings fall back to defaults and cannot lower the price', as
     resolution: '1p',
     duration: -5,
   });
-  assert.equal(started.costCredits, 788);
+  assert.equal(started.costCredits, 1260);
 });
 
 test('an unknown model, or one from another tool, is refused before charging', async () => {
@@ -121,21 +121,21 @@ test('an unknown model, or one from another tool, is refused before charging', a
     );
   }
   assert.equal(calls.length, 0);
-  assert.equal(await getBalance(userId), 1000);
+  assert.equal(await getBalance(userId), 2000);
 });
 
 test('a rejected submission is refunded', async () => {
   reply = () => new Response('no', { status: 400 });
   const result = await startGeneration(userId, request);
   assert.equal(result.status, 'failed');
-  assert.equal(await getBalance(userId), 1000);
+  assert.equal(await getBalance(userId), 2000);
 });
 
 test('an unknown outcome is resent with the same key and body', async () => {
   reply = () => new Response('busy', { status: 503 });
   const started = await startGeneration(userId, request);
   assert.equal(started.status, 'processing');
-  assert.equal(await getBalance(userId), 212);
+  assert.equal(await getBalance(userId), 740);
 
   reply = () => generation('processing');
   await refreshGeneration(userId, started.id);
@@ -156,7 +156,7 @@ test('a submission that never gets through is refunded after the deadline', asyn
     .where(eq(schema.aiTask.id, started.id));
   const result = await refreshGeneration(userId, started.id);
   assert.equal(result?.status, 'failed');
-  assert.equal(await getBalance(userId), 1000);
+  assert.equal(await getBalance(userId), 2000);
 });
 
 test('concurrent failure reports refund once, and a late success is ignored', async () => {
@@ -166,7 +166,7 @@ test('concurrent failure reports refund once, and a late success is ignored', as
   await Promise.all(
     [1, 2, 3, 4].map(() => refreshGeneration(userId, started.id))
   );
-  assert.equal(await getBalance(userId), 1000);
+  assert.equal(await getBalance(userId), 2000);
 
   await updateTask({
     taskId: started.id,
@@ -183,7 +183,7 @@ test('a failed status lookup does not refund a running job', async () => {
   reply = () => new Response('no', { status: 401 });
   const result = await refreshGeneration(userId, started.id);
   assert.equal(result?.status, 'processing');
-  assert.equal(await getBalance(userId), 212);
+  assert.equal(await getBalance(userId), 740);
 });
 
 test('a balance that is too low charges nothing and calls nobody', async () => {
@@ -192,7 +192,7 @@ test('a balance that is too low charges nothing and calls nobody', async () => {
     /Insufficient credits/
   );
   assert.equal(calls.length, 0);
-  assert.equal(await getBalance(userId), 1000);
+  assert.equal(await getBalance(userId), 2000);
 });
 
 test('users cannot read each other’s work', async () => {
@@ -241,5 +241,5 @@ test('only images uploaded to this site are forwarded', async () => {
     }),
     /public site address/
   );
-  assert.equal(await getBalance(userId), 700);
+  assert.equal(await getBalance(userId), 1700);
 });

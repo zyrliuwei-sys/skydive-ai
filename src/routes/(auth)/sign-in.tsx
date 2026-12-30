@@ -7,6 +7,7 @@ import { z } from 'zod';
 import { authClient, signIn, useSession } from '@/core/auth/client';
 import { Link, useRouter } from '@/core/i18n/navigation';
 import { envConfigs } from '@/config';
+import { privatePageHead } from '@/lib/page-head';
 import { resolveAfterAuthUrl, safeInternalPath } from '@/lib/redirect';
 import { m } from '@/paraglide/messages.js';
 import { localizeHref } from '@/paraglide/runtime.js';
@@ -26,7 +27,7 @@ import { Input } from '@/components/ui/input';
 import { syncSignInFields } from './-sign-in-form';
 
 const signInSchema = z.object({
-  email: z.string().email(m['common.sign.email_placeholder']()),
+  email: z.string().email(m['common.sign.email_invalid']()),
   password: z.string().min(1),
 });
 
@@ -94,12 +95,16 @@ function SignInPage() {
     validators: { onSubmit: signInSchema },
     onSubmit: async ({ value }) => {
       setError('');
+      // The session store updates before signIn.email() returns. Claim the
+      // navigation first, or the already-signed-in effect sends them home.
+      navigatingRef.current = true;
       try {
         const result: any = await signIn.email({
           email: value.email,
           password: value.password,
         });
         if (result.error) {
+          navigatingRef.current = false;
           const status = result.error.status;
           const code = result.error.code;
           const msg = result.error.message || '';
@@ -126,10 +131,10 @@ function SignInPage() {
           // Hard navigation so the destination reloads with a fresh session
           // cookie — a client push would let the guard read a stale (logged-out)
           // session store and bounce straight back to /sign-in.
-          navigatingRef.current = true;
           window.location.assign(localizeHref(afterLoginUrl));
         }
       } catch (err: any) {
+        navigatingRef.current = false;
         setError(err.message || m['common.sign.sign_in_failed']());
       }
     },
@@ -359,5 +364,6 @@ function SignInPage() {
 }
 
 export const Route = createFileRoute('/(auth)/sign-in')({
+  head: () => privatePageHead(m['common.sign.sign_in_title']()),
   component: SignInPage,
 });

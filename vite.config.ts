@@ -11,6 +11,24 @@ import { defineConfig } from 'vite';
 
 import { loadEnvFiles } from './src/lib/env.ts';
 
+const isCloudflareBuild = (process.env.NITRO_PRESET || '').includes(
+  'cloudflare'
+);
+
+// A Cloudflare build started from GitHub has no .env.production, so the public
+// VITE_* values come from wrangler.jsonc, the same ones the Worker runs with.
+if (isCloudflareBuild) {
+  const raw = readFileSync(
+    new URL('./wrangler.jsonc', import.meta.url),
+    'utf8'
+  );
+  for (const [, key, value] of raw.matchAll(
+    /^\s*"(VITE_[A-Z_]+)"\s*:\s*"([^"]*)"/gm
+  )) {
+    process.env[key] = value;
+  }
+}
+
 // Populate process.env from .env.local / .env.{NODE_ENV} / .env for the
 // dev server and build process (Vite only exposes VITE_* via import.meta.env;
 // server code reads secrets from process.env). In production, env comes
@@ -23,9 +41,6 @@ loadEnvFiles();
 // dead weight when the backend is D1. Which driver the bundle keeps follows
 // wrangler.jsonc `vars.DATABASE_PROVIDER` (the runtime truth on workerd) —
 // d1 stubs both, postgresql keeps postgres.js for the Hyperdrive binding.
-const isCloudflareBuild = (process.env.NITRO_PRESET || '').includes(
-  'cloudflare'
-);
 const driverStub = fileURLToPath(
   new URL('./src/core/db/driver-stub.ts', import.meta.url)
 );

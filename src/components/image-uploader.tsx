@@ -536,7 +536,9 @@ export function ImageUploader({
                   <Upload className="h-5 w-5" />
                 </div>
                 <span className="text-xs font-medium">Upload</span>
-                <span className="text-primary text-xs">Max {maxSizeMB}MB</span>
+                <span className="text-muted-foreground text-xs">
+                  Max {maxSizeMB}MB
+                </span>
               </button>
             </div>
           </div>

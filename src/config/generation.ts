@@ -44,6 +44,9 @@ export function siteCredits(credits: number) {
 }
 
 const RATIOS = ['16:9', '9:16', '1:1', '4:3', '3:4'];
+// Eight seconds is the shortest clip on offer. Veo stops at 8 and Kling only
+// makes 5 or 10, so those two have a single length.
+const DURATIONS = [8, 10, 15];
 type VideoSpec = {
   model: string;
   label: string;
@@ -60,12 +63,22 @@ type VideoSpec = {
   extra?: Record<string, boolean | string>;
 };
 
+// The first model is the default, and so is the first resolution and length.
 const videos: VideoSpec[] = [
+  {
+    model: 'grok-imagine-video',
+    label: 'Grok Imagine Video',
+    ratios: ['16:9', '9:16', '1:1', '3:2', '2:3'],
+    durations: DURATIONS,
+    rates: { perSecond: { '720p': 10, '1080p': 18, '480p': 6 } },
+    imageField: 'reference_images',
+    extra: { mode: 'normal', nsfw_checker: true },
+  },
   {
     model: 'veo-3-1-lite',
     label: 'Veo 3.1 Lite',
     ratios: ['16:9', '9:16'],
-    durations: [8, 6, 4],
+    durations: [8],
     rates: { perClip: { '720p': 40, '1080p': 50, '4k': 200 } },
     imageField: 'input_images',
     imageRatio: true,
@@ -75,7 +88,7 @@ const videos: VideoSpec[] = [
     model: 'wan-2-7',
     label: 'Wan 2.7',
     ratios: RATIOS,
-    durations: [5, 10, 15],
+    durations: DURATIONS,
     rates: { perSecond: { '720p': 21, '1080p': 32 } },
     imageField: 'first_frame_image',
     extra: { nsfw_checker: true },
@@ -84,34 +97,25 @@ const videos: VideoSpec[] = [
     model: 'kling-v2-5',
     label: 'Kling 2.5',
     ratios: ['16:9', '9:16', '1:1'],
-    durations: [5, 10],
-    rates: { byDuration: { 5: 56, 10: 112 } },
+    durations: [10],
+    rates: { byDuration: { 10: 112 } },
     imageField: 'first_frame_image',
   },
   {
     model: 'seedance-2-mini',
     label: 'Seedance 2.0 Mini',
     ratios: [...RATIOS, '21:9'],
-    durations: [5, 10, 15],
+    durations: DURATIONS,
     rates: { perSecond: { '480p': 10, '720p': 20 } },
     imageField: 'first_frame_image',
     imageRatio: true,
     extra: { generate_audio: false, nsfw_checker: true },
   },
   {
-    model: 'grok-imagine-video',
-    label: 'Grok Imagine Video',
-    ratios: ['16:9', '9:16', '1:1', '3:2', '2:3'],
-    durations: [6, 8, 10, 15],
-    rates: { perSecond: { '480p': 6, '720p': 10, '1080p': 18 } },
-    imageField: 'reference_images',
-    extra: { mode: 'normal', nsfw_checker: true },
-  },
-  {
     model: 'pixverse-v6',
     label: 'PixVerse V6',
     ratios: [...RATIOS, '21:9', '2:3', '3:2'],
-    durations: [5, 10, 15],
+    durations: DURATIONS,
     rates: { perSecond: { '360p': 6, '540p': 7, '720p': 10, '1080p': 19 } },
     qualityField: 'quality',
     imageField: 'input_images',
@@ -201,8 +205,11 @@ export const modelsByMode: Record<GenerationMode, readonly GenerationModel[]> =
       .map((spec) => imageModel(spec, true)),
   };
 
-/** The default runs, quoted on the price sheet: 8 seconds of 720p, one image. */
-export const SAMPLE_VIDEO_CREDITS = modelsByMode['text-to-video'][0].cost({});
+/** The runs quoted on the price sheet: 8 seconds of 720p with Veo, one image. */
+export const SAMPLE_VIDEO_MODEL = modelsByMode['text-to-video'].find(
+  (option) => option.model === 'veo-3-1-lite'
+)!;
+export const SAMPLE_VIDEO_CREDITS = SAMPLE_VIDEO_MODEL.cost({});
 export const SAMPLE_IMAGE_CREDITS = modelsByMode['text-to-image'][0].cost({});
 
 export function findGenerationModel(mode: GenerationMode, model?: string) {

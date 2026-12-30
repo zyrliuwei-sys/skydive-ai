@@ -14,6 +14,7 @@ import {
 import { useSession } from '@/core/auth/client';
 import { Link } from '@/core/i18n/navigation';
 import { apiGet, type PageResult } from '@/lib/api-client';
+import { privatePageHead } from '@/lib/page-head';
 import { cn } from '@/lib/utils';
 import { m } from '@/paraglide/messages.js';
 import { useGuestPostInfo } from '@/hooks/use-guest-posts';
@@ -97,8 +98,8 @@ function StatCard({
             {value}
           </div>
         </Link>
-        <div className="flex items-center justify-between gap-2">
-          <p className="text-muted-foreground truncate text-xs">{hint}</p>
+        <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+          <p className="text-muted-foreground text-xs">{hint}</p>
           {action && <div className="relative z-10 shrink-0">{action}</div>}
         </div>
       </CardContent>
@@ -470,7 +471,12 @@ function DashboardPage() {
               {(creditRowsQuery.data?.items ?? []).map((r) => (
                 <RecentRow
                   key={r.id}
-                  title={r.description || r.transactionType}
+                  title={
+                    r.description ||
+                    (r.transactionType === 'consume'
+                      ? m['settings.credits.tab_consume']()
+                      : m['settings.credits.tab_grant']())
+                  }
                   date={formatDate(r.createdAt)}
                   value={r.credits > 0 ? `+${r.credits}` : String(r.credits)}
                   muted={r.transactionType === 'consume'}
@@ -485,5 +491,6 @@ function DashboardPage() {
 }
 
 export const Route = createFileRoute('/settings/')({
+  head: () => privatePageHead(m['settings.nav.overview']()),
   component: DashboardPage,
 });

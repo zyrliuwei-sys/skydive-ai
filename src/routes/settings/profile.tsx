@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
 
 import { apiGet } from '@/lib/api-client';
+import { privatePageHead } from '@/lib/page-head';
 import { m } from '@/paraglide/messages.js';
 
 import { SettingsForm } from './-settings-form';
@@ -37,5 +38,6 @@ function SettingsPage() {
 }
 
 export const Route = createFileRoute('/settings/profile')({
+  head: () => privatePageHead(m['settings.profile.title']()),
   component: SettingsPage,
 });

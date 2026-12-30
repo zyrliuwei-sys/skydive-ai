@@ -56,3 +56,6 @@ coverage
 
 # shadcn/ui components (auto-generated)
 src/components/ui
+
+# nitro parses it as strict JSON: no trailing commas
+wrangler.jsonc

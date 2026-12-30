@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { requestPasswordReset } from '@/core/auth/client';
 import { Link } from '@/core/i18n/navigation';
 import { envConfigs } from '@/config';
+import { privatePageHead } from '@/lib/page-head';
 import { m } from '@/paraglide/messages.js';
 import { localizeHref } from '@/paraglide/runtime.js';
 import { usePublicConfig } from '@/hooks/use-public-config';
@@ -21,7 +22,7 @@ import {
 import { Field, FieldDescription, FieldGroup } from '@/components/ui/field';
 
 const forgotSchema = z.object({
-  email: z.string().email(m['common.sign.email_placeholder']()),
+  email: z.string().email(m['common.sign.email_invalid']()),
 });
 
 function ForgotPasswordPage() {
@@ -168,5 +169,6 @@ function ForgotPasswordPage() {
 }
 
 export const Route = createFileRoute('/(auth)/forgot-password')({
+  head: () => privatePageHead(m['common.sign.forgot_password_title']()),
   component: ForgotPasswordPage,
 });

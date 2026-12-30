@@ -10,6 +10,7 @@ import { useRouter } from '@/core/i18n/navigation';
 import {
   SAMPLE_IMAGE_CREDITS,
   SAMPLE_VIDEO_CREDITS,
+  SAMPLE_VIDEO_MODEL,
 } from '@/config/generation';
 import { pricingCatalog } from '@/config/pricing';
 import { apiPost } from '@/lib/api-client';
@@ -71,6 +72,7 @@ function toPlan(
         icon: Clapperboard,
         label: m['landing.pricing.feature_videos']({
           count: count(Math.floor(p.credits / SAMPLE_VIDEO_CREDITS)),
+          model: SAMPLE_VIDEO_MODEL.label,
         }),
       },
       {

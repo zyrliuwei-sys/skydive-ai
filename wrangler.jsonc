@@ -1,0 +1,33 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "skydive-ai",
+  "compatibility_date": "2026-10-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "routes": [{ "pattern": "aiskydive.org", "custom_domain": true }],
+  "observability": {
+    "enabled": true
+  },
+  "vars": {
+    "DATABASE_PROVIDER": "d1",
+    "VITE_APP_URL": "https://aiskydive.org",
+    "VITE_APP_NAME": "Skydive AI",
+    "VITE_APP_DESCRIPTION": "Turn a sentence or a photo into AI video and images.",
+    "R2_BUCKET_NAME": "skydive-ai"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "skydive-ai",
+      "database_id": "f2763824-4523-40ed-aa19-0eb623a69457",
+      "migrations_dir": "drizzle",
+      "remote": true
+    }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "BUCKET",
+      "bucket_name": "skydive-ai",
+      "remote": true
+    }
+  ]
+}

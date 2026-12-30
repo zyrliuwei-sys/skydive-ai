@@ -4,6 +4,7 @@ import { Loader2 } from 'lucide-react';
 
 import { useSession } from '@/core/auth/client';
 import { apiGet } from '@/lib/api-client';
+import { privatePageHead } from '@/lib/page-head';
 import {
   isAllowedAppProtocolUrl,
   isAppProtocolUrl,
@@ -97,5 +98,6 @@ function AuthCallbackPage() {
 }
 
 export const Route = createFileRoute('/(auth)/auth-callback')({
+  head: () => privatePageHead(m['common.sign.sign_in_title']()),
   component: AuthCallbackPage,
 });

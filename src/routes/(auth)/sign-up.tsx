@@ -7,6 +7,7 @@ import { authClient, signIn, signUp, useSession } from '@/core/auth/client';
 import { Link, useRouter } from '@/core/i18n/navigation';
 import { envConfigs } from '@/config';
 import { apiPost } from '@/lib/api-client';
+import { privatePageHead } from '@/lib/page-head';
 import { resolveAfterAuthUrl, safeInternalPath } from '@/lib/redirect';
 import { m } from '@/paraglide/messages.js';
 import { localizeHref } from '@/paraglide/runtime.js';
@@ -24,9 +25,9 @@ import {
 const signUpSchema = z
   .object({
     name: z.string().min(1),
-    email: z.string().email(m['common.sign.email_placeholder']()),
-    password: z.string().min(8),
-    confirmPassword: z.string().min(8),
+    email: z.string().email(m['common.sign.email_invalid']()),
+    password: z.string().min(8, m['common.sign.password_min']()),
+    confirmPassword: z.string().min(8, m['common.sign.password_min']()),
     inviteCode: z.string(),
   })
   .refine((d) => d.password === d.confirmPassword, {
@@ -120,12 +121,16 @@ function SignUpPage() {
           }
         }
 
+        // Claim the navigation first: the session store updates before this
+        // returns, and the already-signed-in effect would send them home.
+        navigatingRef.current = true;
         const result = await signUp.email({
           name: value.name,
           email: value.email,
           password: value.password,
         });
         if (result.error) {
+          navigatingRef.current = false;
           setError(result.error.message || 'Sign up failed');
           return;
         }
@@ -153,10 +158,10 @@ function SignUpPage() {
           // Hard navigation so the destination reloads with a fresh session
           // cookie — a client push would let the guard read a stale (logged-out)
           // session store and bounce straight back to /sign-in.
-          navigatingRef.current = true;
           window.location.assign(localizeHref(afterLoginUrl));
         }
       } catch (err: any) {
+        navigatingRef.current = false;
         setError(err.message || 'Sign up failed');
       }
     },
@@ -349,5 +354,6 @@ function SignUpPage() {
 }
 
 export const Route = createFileRoute('/(auth)/sign-up')({
+  head: () => privatePageHead(m['common.sign.sign_up_title']()),
   component: SignUpPage,
 });
