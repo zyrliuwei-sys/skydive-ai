@@ -1,8 +1,8 @@
 import { SeeApiError, SeeApiProvider } from '@/core/ai/seeapi';
 import { AIMediaType } from '@/core/ai/types';
 import {
+  findGenerationModel,
   GENERATION_MODES,
-  generationModels,
   resolveSettings,
   type GenerationMode,
   type GenerationRequest,
@@ -54,13 +54,21 @@ async function assertOwnUpload(imageUrl: string) {
   ) {
     throw new GenerationError('Upload a JPG or PNG image and try again.');
   }
+  // The provider downloads the image, so a local address can only fail.
+  if (['localhost', '127.0.0.1'].includes(new URL(imageUrl).hostname)) {
+    throw new GenerationError(
+      'Photo tools need a public site address. They do not work on localhost.'
+    );
+  }
 }
 
 export async function startGeneration(
   userId: string,
   request: GenerationRequest
 ): Promise<GenerationView> {
-  const model = generationModels[request.mode];
+  const model = findGenerationModel(request.mode, request.model);
+  if (!model)
+    throw new GenerationError('Choose a model for the selected tool.');
   if (request.prompt.length > model.maxPrompt) {
     throw new GenerationError(
       `Keep the prompt under ${model.maxPrompt} characters.`
@@ -92,6 +100,7 @@ export async function startGeneration(
         mode: model.mode,
         settings,
         endpoint: model.endpoint,
+        provider: 'seeapi',
         input: model.input(
           request.prompt,
           settings,
@@ -123,13 +132,22 @@ async function advance(
       if (Date.now() - task.createdAt.getTime() > SUBMIT_DEADLINE_MS) {
         await updateTask({ taskId: task.id, status: AITaskStatus.FAILED });
       } else {
-        const { endpoint, input } = JSON.parse(task.options ?? '{}');
+        const {
+          endpoint,
+          input,
+          provider: route,
+        } = JSON.parse(task.options ?? '{}');
         const submitted = await provider.generate({
           params: {
             mediaType: task.mediaType as AIMediaType,
             model: task.model,
             prompt: task.prompt,
-            options: { endpoint, input, idempotencyKey: task.id },
+            options: {
+              endpoint,
+              input,
+              provider: route,
+              idempotencyKey: task.id,
+            },
           },
         });
         await attachProviderTask(task.id, submitted.taskId);
@@ -187,7 +205,9 @@ function toView(task: Task): GenerationView {
     id: task.id,
     mode: known ? mode : '',
     media: task.mediaType === 'video' ? 'video' : 'image',
-    modelLabel: known ? generationModels[mode].label : task.model,
+    modelLabel: known
+      ? (findGenerationModel(mode, task.model)?.label ?? task.model)
+      : task.model,
     prompt: task.prompt,
     status:
       task.status === AITaskStatus.SUCCESS

@@ -60,10 +60,11 @@ beforeEach(async () => {
   await db()
     .insert(schema.user)
     .values({ id: userId, name: 'U', email: `${userId}@example.test` });
-  await grant({ userId, credits: 200 });
+  await grant({ userId, credits: 1000 });
 });
 const request = {
   mode: 'text-to-video' as const,
+  model: 'wan-2-7',
   prompt: 'waves at dawn',
   resolution: '720p',
   duration: 5,
@@ -71,7 +72,7 @@ const request = {
 
 test('nothing is charged while the provider key is missing', async () => {
   await assert.rejects(startGeneration(userId, request), /not available/);
-  assert.equal(await getBalance(userId), 200);
+  assert.equal(await getBalance(userId), 1000);
   await saveConfigs({ seeapi_api_key: 'test-key' });
 });
 
@@ -79,11 +80,12 @@ test('a run is charged the catalog price and delivers its file', async () => {
   reply = () => generation('processing');
   const started = await startGeneration(userId, request);
   assert.equal(started.status, 'processing');
-  assert.equal(await getBalance(userId), 95);
+  assert.equal(await getBalance(userId), 212);
   const body = JSON.parse(String(calls[0].init.body));
   assert.deepEqual(body, {
     model: 'wan-2-7',
     endpoint: 'text-to-video',
+    provider: 'seeapi',
     input: {
       prompt: 'waves at dawn',
       aspect_ratio: '16:9',
@@ -97,7 +99,7 @@ test('a run is charged the catalog price and delivers its file', async () => {
   const done = await refreshGeneration(userId, started.id);
   assert.equal(done?.status, 'success');
   assert.deepEqual(done?.assets, [asset]);
-  assert.equal(await getBalance(userId), 95);
+  assert.equal(await getBalance(userId), 212);
   assert.equal((await listGenerations(userId, 1, 10)).length, 1);
 });
 
@@ -108,21 +110,32 @@ test('unsupported settings fall back to defaults and cannot lower the price', as
     resolution: '1p',
     duration: -5,
   });
-  assert.equal(started.costCredits, 105);
+  assert.equal(started.costCredits, 788);
+});
+
+test('an unknown model, or one from another tool, is refused before charging', async () => {
+  for (const model of ['no-such-model', 'nano-banana']) {
+    await assert.rejects(
+      startGeneration(userId, { ...request, model }),
+      /Choose a model/
+    );
+  }
+  assert.equal(calls.length, 0);
+  assert.equal(await getBalance(userId), 1000);
 });
 
 test('a rejected submission is refunded', async () => {
   reply = () => new Response('no', { status: 400 });
   const result = await startGeneration(userId, request);
   assert.equal(result.status, 'failed');
-  assert.equal(await getBalance(userId), 200);
+  assert.equal(await getBalance(userId), 1000);
 });
 
 test('an unknown outcome is resent with the same key and body', async () => {
   reply = () => new Response('busy', { status: 503 });
   const started = await startGeneration(userId, request);
   assert.equal(started.status, 'processing');
-  assert.equal(await getBalance(userId), 95);
+  assert.equal(await getBalance(userId), 212);
 
   reply = () => generation('processing');
   await refreshGeneration(userId, started.id);
@@ -143,7 +156,7 @@ test('a submission that never gets through is refunded after the deadline', asyn
     .where(eq(schema.aiTask.id, started.id));
   const result = await refreshGeneration(userId, started.id);
   assert.equal(result?.status, 'failed');
-  assert.equal(await getBalance(userId), 200);
+  assert.equal(await getBalance(userId), 1000);
 });
 
 test('concurrent failure reports refund once, and a late success is ignored', async () => {
@@ -153,7 +166,7 @@ test('concurrent failure reports refund once, and a late success is ignored', as
   await Promise.all(
     [1, 2, 3, 4].map(() => refreshGeneration(userId, started.id))
   );
-  assert.equal(await getBalance(userId), 200);
+  assert.equal(await getBalance(userId), 1000);
 
   await updateTask({
     taskId: started.id,
@@ -170,7 +183,7 @@ test('a failed status lookup does not refund a running job', async () => {
   reply = () => new Response('no', { status: 401 });
   const result = await refreshGeneration(userId, started.id);
   assert.equal(result?.status, 'processing');
-  assert.equal(await getBalance(userId), 95);
+  assert.equal(await getBalance(userId), 212);
 });
 
 test('a balance that is too low charges nothing and calls nobody', async () => {
@@ -179,7 +192,7 @@ test('a balance that is too low charges nothing and calls nobody', async () => {
     /Insufficient credits/
   );
   assert.equal(calls.length, 0);
-  assert.equal(await getBalance(userId), 200);
+  assert.equal(await getBalance(userId), 1000);
 });
 
 test('users cannot read each other’s work', async () => {
@@ -191,6 +204,7 @@ test('users cannot read each other’s work', async () => {
 test('only images uploaded to this site are forwarded', async () => {
   const animate = {
     mode: 'image-to-video' as const,
+    model: 'veo-3-1-lite',
     prompt: 'zoom in',
     imageUrl: 'https://media.example.test/uploads/' + 'a'.repeat(32) + '.jpg',
   };
@@ -211,5 +225,21 @@ test('only images uploaded to this site are forwarded', async () => {
   );
   assert.equal(calls.length, 0);
   const ok = await startGeneration(userId, animate);
-  assert.equal(ok.costCredits, 70);
+  assert.equal(ok.costCredits, 300);
+  assert.deepEqual(JSON.parse(String(calls[0].init.body)).input.input_images, [
+    animate.imageUrl,
+  ]);
+
+  await saveConfigs({ r2_domain: 'http://localhost:3000' });
+  await assert.rejects(
+    startGeneration(userId, {
+      ...animate,
+      imageUrl: animate.imageUrl.replace(
+        'https://media.example.test',
+        'http://localhost:3000'
+      ),
+    }),
+    /public site address/
+  );
+  assert.equal(await getBalance(userId), 700);
 });

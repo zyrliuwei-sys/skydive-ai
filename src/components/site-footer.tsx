@@ -44,10 +44,10 @@ export function SiteFooter({
   const year = new Date().getFullYear();
 
   return (
-    <footer className="bg-background text-foreground border-t">
-      <div className="mx-auto max-w-[90rem] px-4 pt-14 pb-6 sm:px-6">
+    <footer className="dark bg-background text-foreground overflow-hidden border-t">
+      <div className="mx-auto max-w-7xl px-4 pt-20 pb-10 sm:px-6 min-[83rem]:px-0">
         {tagline && (
-          <p className="mb-12 w-full font-serif text-3xl leading-[1.15] italic sm:text-4xl">
+          <p className="display mb-14 max-w-[18ch] text-4xl sm:text-6xl">
             {tagline}
           </p>
         )}
@@ -73,7 +73,7 @@ export function SiteFooter({
                         <button
                           type="button"
                           onClick={link.onClick}
-                          className="text-muted-foreground hover:text-foreground text-sm transition-colors"
+                          className="text-muted-foreground hover:text-foreground transition-colors"
                         >
                           {link.label}
                         </button>
@@ -82,7 +82,7 @@ export function SiteFooter({
                           href={link.href}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="text-muted-foreground hover:text-foreground text-sm transition-colors"
+                          className="text-muted-foreground hover:text-foreground transition-colors"
                         >
                           {link.label}
                         </a>
@@ -90,7 +90,7 @@ export function SiteFooter({
                         <Link
                           href={link.href}
                           target={link.external ? '_blank' : undefined}
-                          className="text-muted-foreground hover:text-foreground text-sm transition-colors"
+                          className="text-muted-foreground hover:text-foreground transition-colors"
                         >
                           {link.label}
                         </Link>
@@ -125,10 +125,7 @@ export function SiteFooter({
           ) : (
             <div />
           )}
-          <LocaleSelector
-            variant="pill"
-            className="border-neutral-700 text-neutral-200 hover:bg-white/5 hover:text-neutral-50"
-          />
+          <LocaleSelector variant="pill" className="hover:bg-secondary" />
         </div>
 
         {/* Bottom bar */}
@@ -139,6 +136,12 @@ export function SiteFooter({
           </span>
         </div>
       </div>
+      <p
+        aria-hidden="true"
+        className="poster -mb-[2.6vw] text-center text-[25vw] leading-[0.8] whitespace-nowrap select-none"
+      >
+        {envConfigs.app_name}
+      </p>
     </footer>
   );
 }

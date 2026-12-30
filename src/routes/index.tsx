@@ -3,33 +3,34 @@ import { createFileRoute } from '@tanstack/react-router';
 import { envConfigs } from '@/config';
 import { m } from '@/paraglide/messages.js';
 import { getLocale, locales, localizeUrl } from '@/paraglide/runtime.js';
-import { Blog } from '@/blocks/blog';
+import { Campaign } from '@/blocks/campaign';
 import { CTA } from '@/blocks/cta';
-import { FAQ } from '@/blocks/faq';
+import { FAQ, faqItems, HOME_FAQ } from '@/blocks/faq';
 import { Footer } from '@/blocks/footer';
-import { Formats } from '@/blocks/formats';
 import { Header } from '@/blocks/header';
 import { Hero } from '@/blocks/hero';
+import { Intro } from '@/blocks/intro';
+import { MakeImage } from '@/blocks/make-image';
+import { MakeVideo } from '@/blocks/make-video';
 import { Pricing } from '@/blocks/pricing';
+import { PromptGuide } from '@/blocks/prompt-guide';
 import { Scenes } from '@/blocks/scenes';
 import { SupportWidget } from '@/blocks/support-widget';
-import { Workflows } from '@/blocks/workflows';
-import { getBlogPostsFn } from '@/content/posts/server';
 
 function HomePage() {
-  const { posts } = Route.useLoaderData();
-
   return (
-    <div className="dark bg-background text-foreground flex min-h-screen flex-col">
-      <Header />
+    <div className="bg-background text-foreground flex min-h-screen flex-col">
+      <Header tinted />
       <main>
         <Hero />
+        <Campaign />
+        <MakeVideo />
         <Scenes />
-        <Workflows />
-        <Formats />
+        <MakeImage />
+        <Intro />
+        <PromptGuide />
         <Pricing />
         <FAQ />
-        <Blog posts={posts} />
         <CTA />
       </main>
       <Footer />
@@ -39,17 +40,13 @@ function HomePage() {
 }
 
 export const Route = createFileRoute('/')({
-  loader: async () => {
-    const locale = getLocale();
-    const posts = await getBlogPostsFn({ data: { locale, limit: 3 } });
-    return { locale, posts };
-  },
+  loader: () => ({ locale: getLocale() }),
   head: ({ loaderData }) => {
     const locale = loaderData?.locale ?? 'en';
     const urlFor = (loc: string) =>
       localizeUrl(`${envConfigs.app_url}/`, { locale: loc as any }).href;
-    const title = `${envConfigs.app_name}: ${m['landing.metadata.title']({}, { locale: locale as any })}`;
-    const description = m['landing.hero.subheadline'](
+    const title = `${m['landing.metadata.title']({}, { locale: locale as any })} | ${envConfigs.app_name}`;
+    const description = m['landing.metadata.description'](
       {},
       { locale: locale as any }
     );
@@ -72,6 +69,32 @@ export const Route = createFileRoute('/')({
           href: urlFor(loc),
         })),
         { rel: 'alternate', hrefLang: 'x-default', href: urlFor('en') },
+      ],
+      scripts: [
+        {
+          type: 'application/ld+json',
+          children: JSON.stringify({
+            '@context': 'https://schema.org',
+            '@graph': [
+              {
+                '@type': 'WebApplication',
+                name: envConfigs.app_name,
+                url: urlFor(locale),
+                description,
+                applicationCategory: 'MultimediaApplication',
+                operatingSystem: 'Web',
+              },
+              {
+                '@type': 'FAQPage',
+                mainEntity: faqItems(HOME_FAQ).map((item) => ({
+                  '@type': 'Question',
+                  name: item.question,
+                  acceptedAnswer: { '@type': 'Answer', text: item.answer },
+                })),
+              },
+            ],
+          }),
+        },
       ],
     };
   },

@@ -3,12 +3,13 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* Font families, loaded via @fontsource imports in src/routes/__root.tsx.
-   --font-serif-display is the display face (the `font-serif` utility); the
-   variable keeps its name so shared components pick it up. */
+/* Onest carries the interface and headings, Barlow Condensed the large poster
+   lines on full-width ads. Both are loaded in src/routes/__root.tsx.
+   `--font-serif-display` keeps its name so shared components pick it up. */
 :root {
-  --font-sans: 'Barlow', sans-serif;
-  --font-serif-display: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  --font-sans: 'Onest Variable', 'Helvetica Neue', sans-serif;
+  --font-serif-display: 'Onest Variable', 'Helvetica Neue', sans-serif;
+  --font-poster: 'Barlow Condensed', Impact, sans-serif;
 }
 
 @theme inline {
@@ -56,74 +57,75 @@
 
 @layer base {
   :root {
-    --background: oklch(0.985 0.004 320);
-    --foreground: oklch(0.2 0.03 300);
+    /* White, near-black and signal orange. The color comes from the ads. */
+    --background: oklch(1 0 0);
+    --foreground: oklch(0.2 0.012 268);
     --card: oklch(1 0 0);
-    --card-foreground: oklch(0.2 0.03 300);
+    --card-foreground: oklch(0.2 0.012 268);
     --popover: oklch(1 0 0);
-    --popover-foreground: oklch(0.2 0.03 300);
-    --primary: oklch(0.53 0.23 345);
-    --primary-foreground: oklch(0.99 0 0);
-    --secondary: oklch(0.95 0.01 320);
-    --secondary-foreground: oklch(0.2 0.03 300);
-    --muted: oklch(0.955 0.008 320);
-    --muted-foreground: oklch(0.49 0.025 305);
-    --accent: oklch(0.95 0.01 320);
-    --accent-foreground: oklch(0.2 0.03 300);
-    --destructive: oklch(0.577 0.245 27.325);
-    --destructive-foreground: oklch(0.577 0.245 27.325);
-    --border: oklch(0.9 0.012 320);
-    --input: oklch(0.9 0.012 320);
-    --ring: oklch(0.6 0.2 345);
-    --chart-1: oklch(0.646 0.222 41.116);
-    --chart-2: oklch(0.6 0.118 184.714);
-    --chart-3: oklch(0.398 0.07 227.392);
-    --chart-4: oklch(0.828 0.189 84.429);
-    --chart-5: oklch(0.769 0.188 70.08);
-    --radius: 0.625rem;
-    --sidebar: oklch(0.965 0.008 320);
-    --sidebar-foreground: oklch(0.2 0.03 300);
-    --sidebar-primary: oklch(0.53 0.23 345);
-    --sidebar-primary-foreground: oklch(0.99 0 0);
-    --sidebar-accent: oklch(0.95 0.01 320);
-    --sidebar-accent-foreground: oklch(0.2 0.03 300);
-    --sidebar-border: oklch(0.9 0.012 320);
-    --sidebar-ring: oklch(0.6 0.2 345);
+    --popover-foreground: oklch(0.2 0.012 268);
+    --primary: oklch(0.575 0.2 36);
+    --primary-foreground: oklch(0.995 0 0);
+    --secondary: oklch(0.955 0.008 264);
+    --secondary-foreground: oklch(0.2 0.012 268);
+    --muted: oklch(0.966 0.006 264);
+    --muted-foreground: oklch(0.475 0.022 264);
+    --accent: oklch(0.955 0.008 264);
+    --accent-foreground: oklch(0.2 0.012 268);
+    --destructive: oklch(0.53 0.21 18);
+    --destructive-foreground: oklch(0.53 0.21 18);
+    --border: oklch(0.905 0.009 264);
+    --input: oklch(0.87 0.012 264);
+    --ring: oklch(0.55 0.15 255);
+    --chart-1: oklch(0.575 0.2 36);
+    --chart-2: oklch(0.45 0.14 262);
+    --chart-3: oklch(0.6 0.2 12);
+    --chart-4: oklch(0.8 0.15 88);
+    --chart-5: oklch(0.6 0.12 165);
+    --radius: 0.75rem;
+    --sidebar: oklch(0.966 0.006 264);
+    --sidebar-foreground: oklch(0.2 0.012 268);
+    --sidebar-primary: oklch(0.575 0.2 36);
+    --sidebar-primary-foreground: oklch(0.995 0 0);
+    --sidebar-accent: oklch(0.92 0.012 264);
+    --sidebar-accent-foreground: oklch(0.2 0.012 268);
+    --sidebar-border: oklch(0.905 0.009 264);
+    --sidebar-ring: oklch(0.55 0.15 255);
   }
 
   .dark {
-    --background: oklch(0.13 0.018 300);
-    --foreground: oklch(0.97 0.005 320);
-    --card: oklch(0.175 0.024 300);
-    --card-foreground: oklch(0.97 0.005 320);
-    --popover: oklch(0.175 0.024 300);
-    --popover-foreground: oklch(0.97 0.005 320);
-    --primary: oklch(0.68 0.23 350);
-    --primary-foreground: oklch(0.13 0.018 300);
-    --secondary: oklch(0.25 0.03 300);
-    --secondary-foreground: oklch(0.97 0.005 320);
-    --muted: oklch(0.22 0.026 300);
-    --muted-foreground: oklch(0.74 0.022 305);
-    --accent: oklch(0.25 0.03 300);
-    --accent-foreground: oklch(0.97 0.005 320);
-    --destructive: oklch(0.577 0.245 27.325);
-    --destructive-foreground: oklch(0.577 0.245 27.325);
-    --border: oklch(0.29 0.03 300);
-    --input: oklch(0.29 0.03 300);
-    --ring: oklch(0.68 0.2 350);
-    --chart-1: oklch(0.488 0.243 264.376);
-    --chart-2: oklch(0.696 0.17 162.48);
-    --chart-3: oklch(0.769 0.188 70.08);
-    --chart-4: oklch(0.627 0.265 303.9);
-    --chart-5: oklch(0.645 0.246 16.439);
-    --sidebar: oklch(0.155 0.021 300);
-    --sidebar-foreground: oklch(0.97 0.005 320);
-    --sidebar-primary: oklch(0.68 0.23 350);
-    --sidebar-primary-foreground: oklch(0.13 0.018 300);
-    --sidebar-accent: oklch(0.25 0.03 300);
-    --sidebar-accent-foreground: oklch(0.97 0.005 320);
-    --sidebar-border: oklch(0.29 0.03 300);
-    --sidebar-ring: oklch(0.68 0.2 350);
+    --background: oklch(0.19 0.007 258);
+    --foreground: oklch(0.965 0.003 264);
+    --card: oklch(0.24 0.01 260);
+    --card-foreground: oklch(0.965 0.003 264);
+    --popover: oklch(0.24 0.01 260);
+    --popover-foreground: oklch(0.965 0.003 264);
+    --primary: oklch(0.7 0.19 42);
+    --primary-foreground: oklch(0.19 0.007 258);
+    --secondary: oklch(0.3 0.014 260);
+    --secondary-foreground: oklch(0.965 0.003 264);
+    --muted: oklch(0.225 0.009 260);
+    --muted-foreground: oklch(0.755 0.02 260);
+    --accent: oklch(0.3 0.014 260);
+    --accent-foreground: oklch(0.965 0.003 264);
+    --destructive: oklch(0.7 0.18 18);
+    --destructive-foreground: oklch(0.7 0.18 18);
+    --border: oklch(0.33 0.014 260);
+    --input: oklch(0.4 0.016 260);
+    --ring: oklch(0.72 0.13 250);
+    --chart-1: oklch(0.7 0.19 42);
+    --chart-2: oklch(0.68 0.13 255);
+    --chart-3: oklch(0.7 0.17 12);
+    --chart-4: oklch(0.84 0.14 88);
+    --chart-5: oklch(0.72 0.12 165);
+    --sidebar: oklch(0.17 0.007 258);
+    --sidebar-foreground: oklch(0.965 0.003 264);
+    --sidebar-primary: oklch(0.7 0.19 42);
+    --sidebar-primary-foreground: oklch(0.19 0.007 258);
+    --sidebar-accent: oklch(0.3 0.014 260);
+    --sidebar-accent-foreground: oklch(0.965 0.003 264);
+    --sidebar-border: oklch(0.33 0.014 260);
+    --sidebar-ring: oklch(0.72 0.13 250);
   }
 }
 
@@ -421,42 +423,123 @@
   }
 }
 
-/* Brand: the colours of the sky at jump altitude, just after sunset. Used for
-   the main call to action and one display line per page. */
+/* Fixed inks for text that sits on photography, where the theme's own
+   foreground could disappear. */
 @theme inline {
-  --color-dusk-1: oklch(0.86 0.1 60);
-  --color-dusk-2: oklch(0.68 0.23 350);
-  --color-dusk-3: oklch(0.5 0.27 280);
+  --color-ink: oklch(0.2 0.012 268);
+  --color-cloud: oklch(0.985 0.002 264);
 }
 
-@utility bg-dusk {
-  background-image: linear-gradient(
-    100deg,
-    var(--color-dusk-1) -45%,
-    oklch(0.6 0.24 352) 30%,
-    var(--color-dusk-3) 100%
-  );
-}
-
-@utility text-dusk {
-  background-image: linear-gradient(
-    100deg,
-    var(--color-dusk-1),
-    var(--color-dusk-2) 55%,
-    oklch(0.62 0.24 290)
-  );
-  background-clip: text;
-  color: transparent;
-  /* Room for the italic overhang, which background-clip would cut off. */
-  padding-inline: 0.12em;
-}
-
-/* Display type: condensed, heavy, leaning into the wind. */
+/* Headings. */
 @utility display {
   font-family: var(--font-serif-display);
-  font-weight: 600;
-  font-style: italic;
-  line-height: 1.02;
-  letter-spacing: -0.01em;
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.035em;
   text-wrap: balance;
+}
+
+/* Wordmark and figures. */
+@utility wordmark {
+  font-family: var(--font-serif-display);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Poster lines on full-width ads only. */
+@utility poster {
+  font-family: var(--font-poster);
+  font-weight: 800;
+  line-height: 0.88;
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+}
+
+/* Fills the bar of the current step in the prompt walkthrough. */
+.step-progress {
+  animation: step-progress linear both;
+}
+@keyframes step-progress {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/* Large slider: filled up to --fill in the brand color. */
+.range {
+  appearance: none;
+  height: 2rem;
+  background: linear-gradient(
+      to right,
+      var(--primary) var(--fill, 0%),
+      color-mix(in oklab, currentColor 22%, transparent) var(--fill, 0%)
+    )
+    center / 100% 0.5rem no-repeat;
+  cursor: pointer;
+}
+.range::-webkit-slider-thumb {
+  appearance: none;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 0.5rem;
+  background: var(--color-cloud);
+  border: 0;
+}
+.range::-moz-range-thumb {
+  width: 2rem;
+  height: 2rem;
+  border-radius: 0.5rem;
+  background: var(--color-cloud);
+  border: 0;
+}
+.range:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 4px;
+}
+
+/* Rows of clips that drift sideways. Two copies sit end to end, so moving by
+   half the track loops without a jump. */
+.drift {
+  overflow: hidden;
+}
+.drift-track {
+  display: flex;
+  width: max-content;
+  animation: drift 110s linear infinite;
+}
+.drift-track > ul {
+  display: flex;
+  gap: 0.75rem;
+  padding-right: 0.75rem;
+}
+@media (min-width: 40rem) {
+  .drift-track > ul {
+    gap: 1rem;
+    padding-right: 1rem;
+  }
+}
+.drift-back {
+  animation-direction: reverse;
+}
+.drift:hover .drift-track,
+.drift:focus-within .drift-track,
+.drift[data-paused] .drift-track {
+  animation-play-state: paused;
+}
+@keyframes drift {
+  to {
+    transform: translateX(-50%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .drift {
+    overflow-x: auto;
+  }
+  .drift-track {
+    animation: none;
+  }
+  .drift-track > ul + ul {
+    display: none;
+  }
 }

@@ -51,15 +51,15 @@ function BlogPage() {
   const { locale, posts, guestPostsOpen } = Route.useLoaderData();
 
   return (
-    <div className="dark bg-background text-foreground flex min-h-screen flex-col">
+    <div className="bg-background text-foreground flex min-h-screen flex-col">
       <Header />
-      <main className="flex-1 px-4 py-16 sm:py-24">
-        <div className="mx-auto max-w-5xl">
-          <div className="mb-16 text-center">
-            <h1 className="font-serif text-4xl font-normal tracking-tight sm:text-5xl">
+      <main className="flex-1 px-4 py-14 sm:px-6 sm:py-20 min-[83rem]:px-0">
+        <div className="mx-auto max-w-7xl">
+          <div className="mb-14">
+            <h1 className="display text-4xl sm:text-6xl">
               {m['blog.title']()}
             </h1>
-            <p className="text-muted-foreground mx-auto mt-5 max-w-lg">
+            <p className="text-muted-foreground mt-4 max-w-xl text-lg">
               {m['blog.description']()}
             </p>
             {guestPostsOpen && (
@@ -73,11 +73,9 @@ function BlogPage() {
             )}
           </div>
           {posts.length === 0 ? (
-            <p className="text-muted-foreground text-center">
-              {m['blog.no_posts']()}
-            </p>
+            <p className="text-lg">{m['blog.no_posts']()}</p>
           ) : (
-            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
               {posts.map((post) => (
                 <BlogCard
                   key={post.slug}

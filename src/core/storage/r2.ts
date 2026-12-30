@@ -1,3 +1,7 @@
+import { createHmac, timingSafeEqual } from 'node:crypto';
+
+import { envConfigs } from '@/config';
+
 import type {
   StorageConfigs,
   StorageDownloadUploadOptions,
@@ -5,6 +9,18 @@ import type {
   StorageUploadOptions,
   StorageUploadResult,
 } from '.';
+
+interface R2Binding {
+  head(key: string): Promise<unknown | null>;
+  get(key: string): Promise<{ body: ReadableStream } | null>;
+  put(
+    key: string,
+    value: Uint8Array,
+    options: {
+      httpMetadata: { contentType: string; contentDisposition: string };
+    }
+  ): Promise<unknown>;
+}
 
 /**
  * R2 storage provider configs
@@ -29,7 +45,10 @@ export class R2Provider implements StorageProvider {
   readonly name = 'r2';
   configs: R2Configs;
 
-  constructor(configs: R2Configs) {
+  constructor(
+    configs: R2Configs,
+    private readonly binding?: R2Binding
+  ) {
     this.configs = configs;
   }
 
@@ -51,9 +70,42 @@ export class R2Provider implements StorageProvider {
     );
   }
 
+  // Bind each link to one object. The filename stays last for the
+  // image-to-video provider's own-upload check.
+  private imageSignature(key: string) {
+    if (!envConfigs.auth_secret) throw new Error('AUTH_SECRET is required.');
+    return createHmac('sha256', envConfigs.auth_secret)
+      .update(`r2-image:${this.configs.bucket}/${this.getUploadPath()}/${key}`)
+      .digest('hex');
+  }
+
+  async readSignedImage(key: string, signature: string) {
+    if (!this.binding || !/^[a-f0-9]{64}$/.test(signature)) return null;
+    const match = /^([a-f0-9]{32})\.(jpg|png|webp|gif|avif|heic|heif)$/.exec(
+      key
+    );
+    if (
+      !match ||
+      !timingSafeEqual(
+        Buffer.from(signature),
+        Buffer.from(this.imageSignature(key))
+      )
+    ) {
+      return null;
+    }
+    const object = await this.binding.get(`${this.getUploadPath()}/${key}`);
+    if (!object) return null;
+    const type = match[2] === 'jpg' ? 'jpeg' : match[2];
+    return { body: object.body, contentType: `image/${type}` };
+  }
+
   getPublicUrl = (options: { key: string; bucket?: string }) => {
     const uploadBucket = options.bucket || this.configs.bucket;
     const uploadPath = this.getUploadPath();
+    if (this.binding && !this.configs.publicDomain) {
+      const base = envConfigs.app_url.replace(/\/+$/, '');
+      return `${base}/api/storage/image/${this.imageSignature(options.key)}/${options.key}`;
+    }
     const url = `${this.getEndpoint()}/${uploadBucket}/${uploadPath}/${options.key}`;
     return this.configs.publicDomain
       ? `${this.configs.publicDomain}/${uploadPath}/${options.key}`
@@ -65,6 +117,10 @@ export class R2Provider implements StorageProvider {
       const uploadBucket = options.bucket || this.configs.bucket;
       if (!uploadBucket) return false;
       const uploadPath = this.getUploadPath();
+      if (this.binding) {
+        if (uploadBucket !== this.configs.bucket) return false;
+        return Boolean(await this.binding.head(`${uploadPath}/${options.key}`));
+      }
       const url = `${this.getEndpoint()}/${uploadBucket}/${uploadPath}/${options.key}`;
 
       const { AwsClient } = await import('aws4fetch');
@@ -105,6 +161,34 @@ export class R2Provider implements StorageProvider {
           : options.body;
 
       const uploadPath = this.getUploadPath();
+      if (this.binding) {
+        if (uploadBucket !== this.configs.bucket) {
+          throw new Error(
+            'The requested bucket does not match the R2 binding.'
+          );
+        }
+        const key = `${uploadPath}/${options.key}`;
+        await this.binding.put(key, bodyArray, {
+          httpMetadata: {
+            contentType: options.contentType || 'application/octet-stream',
+            contentDisposition: options.disposition || 'inline',
+          },
+        });
+        return {
+          success: true,
+          location: `r2://${uploadBucket}/${key}`,
+          bucket: uploadBucket,
+          uploadPath,
+          key: options.key,
+          filename: options.key.split('/').pop(),
+          url:
+            this.configs.publicDomain ||
+            options.contentType?.startsWith('image/')
+              ? this.getPublicUrl(options)
+              : undefined,
+          provider: this.name,
+        };
+      }
 
       // R2 endpoint format: https://<accountId>.r2.cloudflarestorage.com
       // Use custom endpoint if provided, otherwise use default
@@ -209,4 +293,40 @@ export class R2Provider implements StorageProvider {
  */
 export function createR2Provider(configs: R2Configs): R2Provider {
   return new R2Provider(configs);
+}
+
+/** Both the admin connection test and application uploads use this provider. */
+export function r2FromSettings(settings: Record<string, string>) {
+  const bucket = settings.r2_bucket_name;
+  const useBinding = settings.r2_use_binding === 'true';
+  let binding: R2Binding | undefined;
+  if (useBinding) {
+    const env = (
+      globalThis as typeof globalThis & {
+        __CF_ENV__?: { BUCKET?: R2Binding; R2_BUCKET_NAME?: string };
+      }
+    ).__CF_ENV__;
+    if (!env?.BUCKET || !bucket || bucket !== env.R2_BUCKET_NAME) {
+      throw new Error(
+        'Check the BUCKET binding and R2_BUCKET_NAME in wrangler.jsonc.'
+      );
+    }
+    binding = env.BUCKET;
+  } else if (!bucket || !settings.r2_access_key || !settings.r2_secret_key) {
+    return null;
+  }
+
+  return new R2Provider(
+    {
+      accountId: settings.r2_account_id || '',
+      accessKeyId: useBinding ? '' : settings.r2_access_key,
+      secretAccessKey: useBinding ? '' : settings.r2_secret_key,
+      bucket,
+      uploadPath: settings.r2_upload_path,
+      region: 'auto',
+      endpoint: settings.r2_endpoint || undefined,
+      publicDomain: settings.r2_domain?.replace(/\/+$/, '') || undefined,
+    },
+    binding
+  );
 }

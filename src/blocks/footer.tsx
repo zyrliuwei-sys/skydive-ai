@@ -16,13 +16,19 @@ export function Footer() {
       links: [
         { label: m['landing.nav.video'](), href: '/create?media=video' },
         { label: m['landing.nav.image'](), href: '/create?media=image' },
+        { label: m['landing.scenes.title'](), href: '/#scenes' },
+        { label: m['landing.prompt.title'](), href: '/#prompts' },
       ],
     },
     {
       title: m['landing.footer.company'](),
       links: [
         { label: m['landing.nav.pricing'](), href: '/pricing' },
-        { label: m['landing.footer.blog'](), href: '/blog' },
+        { label: m['landing.faq.title'](), href: '/#faq' },
+        {
+          label: m['landing.footer.support_email'](),
+          href: `mailto:${m['landing.footer.support_email']()}`,
+        },
       ],
     },
     {
@@ -44,6 +50,7 @@ export function Footer() {
 
   return (
     <SiteFooter
+      tagline={m['landing.footer.tagline']()}
       columns={columns}
       badges={<FooterBadgeList className="mt-10" />}
     />

@@ -1,8 +1,14 @@
-import type { GenerationMedia } from '@/config/generation';
+import {
+  GENERATION_MODES,
+  type GenerationMode,
+  type GenerationSettings,
+} from '@/config/generation';
 
 export interface ComposerDraft {
-  media: GenerationMedia;
+  mode: GenerationMode;
   prompt: string;
+  model?: string;
+  settings?: GenerationSettings;
 }
 
 const KEY = 'composer-draft';
@@ -24,8 +30,12 @@ export function takeDraft(): ComposerDraft | null {
     const draft = raw ? JSON.parse(raw) : null;
     if (typeof draft?.prompt !== 'string') return null;
     return {
-      media: draft.media === 'image' ? 'image' : 'video',
+      mode: GENERATION_MODES.includes(draft.mode)
+        ? draft.mode
+        : 'text-to-video',
       prompt: draft.prompt,
+      model: draft.model,
+      settings: draft.settings,
     };
   } catch {
     return null;

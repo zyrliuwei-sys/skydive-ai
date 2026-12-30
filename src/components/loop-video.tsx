@@ -9,37 +9,50 @@ import { cn } from '@/lib/utils';
 export function LoopVideo({
   src,
   poster,
+  alt = '',
   className,
+  mediaClassName,
   eager,
+  paused,
 }: {
   src: string;
   poster: string;
+  /** Describes the picture. Leave empty when nearby text already does. */
+  alt?: string;
   className?: string;
+  /** Applied to the picture itself, e.g. `object-right`. */
+  mediaClassName?: string;
   /** Above the fold: fetch the poster at high priority. */
   eager?: boolean;
+  /** Hold still, e.g. while another clip covers this one. */
+  paused?: boolean;
 }) {
   const ref = useRef<HTMLVideoElement>(null);
 
   useEffect(() => {
     const video = ref.current;
-    if (!video || window.matchMedia('(prefers-reduced-motion: reduce)').matches)
-      return;
+    if (!video || paused) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const observer = new IntersectionObserver(([entry]) => {
       if (entry.isIntersecting) video.play().catch(() => {});
       else video.pause();
     });
     observer.observe(video);
-    return () => observer.disconnect();
-  }, [src]);
+    return () => {
+      observer.disconnect();
+      video.pause();
+    };
+  }, [src, paused]);
 
+  const media = cn('absolute inset-0 size-full object-cover', mediaClassName);
   return (
     <div className={cn('relative overflow-hidden', className)}>
       <img
         src={poster}
-        alt=""
+        alt={alt}
         loading={eager ? 'eager' : 'lazy'}
         fetchPriority={eager ? 'high' : undefined}
-        className="absolute inset-0 size-full object-cover"
+        className={media}
       />
       <video
         ref={ref}
@@ -50,7 +63,7 @@ export function LoopVideo({
         playsInline
         preload="none"
         aria-hidden="true"
-        className="absolute inset-0 size-full object-cover"
+        className={media}
       />
     </div>
   );

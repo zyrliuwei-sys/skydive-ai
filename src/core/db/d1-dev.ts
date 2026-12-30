@@ -17,6 +17,21 @@ export async function connectDevD1() {
     );
   }
 
+  const bucket = config.r2_buckets.find(
+    (entry: { binding: string }) => entry.binding === 'BUCKET'
+  );
+  if (
+    bucket &&
+    (!bucket.remote ||
+      (bucket.preview_bucket_name || bucket.bucket_name) !==
+        bucket.bucket_name ||
+      bucket.bucket_name !== config.vars.R2_BUCKET_NAME)
+  ) {
+    throw new Error(
+      'Configure BUCKET with remote: true and the same name as R2_BUCKET_NAME.'
+    );
+  }
+
   const proxy = await getPlatformProxy({
     configPath,
     envFiles: [],
@@ -24,5 +39,9 @@ export async function connectDevD1() {
   });
   import.meta.hot?.dispose(() => proxy.dispose());
   console.info(`[D1] Using remote database ${db.database_name}`);
-  return { DB: proxy.env.DB };
+  return {
+    DB: proxy.env.DB,
+    BUCKET: proxy.env.BUCKET,
+    R2_BUCKET_NAME: proxy.env.R2_BUCKET_NAME,
+  };
 }

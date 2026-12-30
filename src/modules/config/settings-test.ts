@@ -21,7 +21,7 @@ import {
   WechatPayProvider,
 } from '@/core/payment';
 import { PaymentType, type PaymentOrder } from '@/core/payment/types';
-import { R2Provider } from '@/core/storage/r2';
+import { r2FromSettings } from '@/core/storage/r2';
 import { envConfigs } from '@/config';
 import { getUniSeq } from '@/lib/hash';
 
@@ -322,23 +322,14 @@ async function testR2(
   inputs: Record<string, string>,
   configs: Record<string, string>
 ): Promise<TestResult> {
-  const missing = need(configs, [
-    'r2_access_key',
-    'r2_secret_key',
-    'r2_bucket_name',
-  ]);
-  if (missing) return { success: false, message: missing };
-
-  const provider = new R2Provider({
-    accountId: configs.r2_account_id || '',
-    accessKeyId: configs.r2_access_key,
-    secretAccessKey: configs.r2_secret_key,
-    bucket: configs.r2_bucket_name,
-    uploadPath: configs.r2_upload_path,
-    region: 'auto',
-    endpoint: configs.r2_endpoint || undefined,
-    publicDomain: configs.r2_domain || undefined,
-  });
+  const provider = r2FromSettings(configs);
+  if (!provider) {
+    return {
+      success: false,
+      message:
+        'Configure an R2 bucket and credentials or enable the R2 binding.',
+    };
+  }
 
   const safeName = (inputs.filename || 'settings-test.txt').replace(
     /[^a-zA-Z0-9._-]/g,

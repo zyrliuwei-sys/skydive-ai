@@ -16,7 +16,7 @@ export const mdxComponents: MDXComponents = {
   h2: ({ className, ...props }: HTMLAttributes<HTMLHeadingElement>) => (
     <h2
       className={cn(
-        'text-foreground mt-6 mb-2 text-lg font-semibold tracking-tight md:text-xl',
+        'text-foreground mt-10 mb-3 text-xl font-semibold md:text-2xl',
         className
       )}
       {...props}
@@ -40,7 +40,7 @@ export const mdxComponents: MDXComponents = {
   a: ({ className, ...props }: AnchorHTMLAttributes<HTMLAnchorElement>) => (
     <a
       className={cn(
-        'text-primary font-medium underline-offset-4 hover:underline',
+        'decoration-primary font-medium underline decoration-2 underline-offset-4',
         className
       )}
       {...props}

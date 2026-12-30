@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Skydive AI 品牌手册</title>
+<style>
+@font-face{font-family:Onest;src:url(fonts/onest-latin-wght-normal.woff2) format("woff2");font-weight:100 900}
+@font-face{font-family:Barlow Condensed;src:url(fonts/barlow-condensed-latin-800-normal.woff2) format("woff2");font-weight:800}
+:root{--bg:#ffffff;--ink:#14161c;--orange:#d43800;--panel:#f2f4f8;--muted:#565c69;--line:#dde0e6}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.75 Onest,"PingFang SC","Microsoft YaHei",sans-serif}
+main,header.top{max-width:1120px;margin:auto;padding:0 24px}
+section{padding:72px 0;border-top:1px solid var(--line)}
+.poster{font-family:"Barlow Condensed";font-weight:800;text-transform:uppercase;line-height:.88;letter-spacing:-.01em}h1,h2{font-weight:700;letter-spacing:-.035em;line-height:1.15;margin:0}
+h1{font-size:clamp(36px,6vw,68px)}h2{font-size:clamp(28px,4vw,40px)}
+h3{font-size:18px;margin:0 0 4px}p{max-width:62ch;margin:12px 0}
+.muted{color:var(--muted)}.grid{display:grid;gap:24px;margin-top:32px}
+.two{grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr))}
+.box{border:1px solid var(--line);border-radius:14px;background:#fff;padding:40px;display:grid;place-items:center;min-height:200px}
+.box img{max-width:100%}.ink{background:var(--ink);border-color:var(--ink)}
+.palette{display:grid;grid-template-columns:4fr 3fr 2fr 1fr;border-radius:14px;overflow:hidden;border:1px solid var(--line);margin-top:32px}
+.palette div{min-height:240px;padding:20px;display:flex;flex-direction:column;justify-content:end;line-height:1.5}
+table{width:100%;border-collapse:collapse;margin-top:28px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:10px 12px 10px 0;border-bottom:1px solid var(--line)}
+.sw{display:inline-block;width:18px;height:18px;border-radius:5px;border:1px solid var(--line);vertical-align:-4px;margin-right:10px}
+.shots{display:grid;grid-template-columns:2fr 1fr 1fr;gap:12px;margin-top:32px}
+.shots img,.hero{width:100%;height:320px;object-fit:cover;border-radius:14px;display:block}.hero{height:420px;margin:40px 0 72px}
+.btn{display:inline-block;background:var(--orange);color:#fff;font-weight:600;border-radius:8px;padding:11px 24px}
+.btn.alt{background:var(--ink)}.link{font-weight:600;text-decoration:underline;text-decoration-color:var(--orange);text-decoration-thickness:2px;text-underline-offset:6px}
+@media(max-width:700px){.palette{grid-template-columns:1fr 1fr}.palette div{min-height:150px}.shots{grid-template-columns:1fr}section{padding:52px 0}td,th{font-size:14px}}
+</style>
+</head>
+<body>
+<header class="top">
+  <p style="padding-top:36px"><img src="logo/lockup-color.svg" alt="Skydive AI" height="52" /></p>
+  <h1 style="margin-top:56px">想到什么，就做出什么</h1>
+  <p class="muted" style="font-size:20px">Skydive AI 是全能的视频和图片生成工具：人物、电影感镜头、风景、动物、插画和商品都能做。界面保持白、黑、浅灰，干净好用；颜色和情绪全部交给作品。</p>
+  <img class="hero" src="../public/media/rider.jpg" alt="雾夜加油站旁的摩托车手" />
+</header>
+<main>
+<section>
+  <h2>标志</h2>
+  <p>字母 S 是一条轨道，右上角的小球正要沿着它滚下去：一个想法开始动起来。彩色版里只有小球是橙色。</p>
+  <div class="grid two">
+    <div class="box"><img src="logo/lockup-color.svg" alt="彩色横版" width="340" /></div>
+    <div class="box ink"><img src="logo/lockup-white.svg" alt="反白横版" width="340" /></div>
+    <div class="box"><img src="logo/mark-color.svg" alt="图形标" width="150" /></div>
+    <div class="box"><div style="display:flex;gap:24px;align-items:end"><img src="logo/tile.svg" alt="应用图标" width="120" /><img src="logo/tile.svg" alt="" width="48" /><img src="logo/tile.svg" alt="" width="24" /></div></div>
+  </div>
+  <table>
+    <tr><th>场景</th><th>使用文件</th></tr>
+    <tr><td>浅色背景</td><td>logo/lockup-color.svg，或 mark-color.svg</td></tr>
+    <tr><td>深色背景、照片暗部</td><td>logo/lockup-white.svg，或 mark-white.svg</td></tr>
+    <tr><td>单色印刷、亮色照片</td><td>logo/lockup-ink.svg，或 mark-ink.svg</td></tr>
+    <tr><td>网站图标、应用图标、社交头像</td><td>logo/tile.svg，或 tile-512.png</td></tr>
+  </table>
+  <p>四周留白不少于图形标宽度的四分之一。横版最小高度 24 px；小于 20 px 时只用方形图标。不要拉伸、旋转、描边、加阴影，也不要把整个标志填成橙色。</p>
+</section>
+<section>
+  <h2>颜色</h2>
+  <p>白色和浅灰占大面积，近黑负责文字和导航，橙色只给最重要的动作。鲜艳的颜色留给作品画面，不用在界面上。</p>
+  <div class="palette">
+    <div style="background:#ffffff"><b>White 白</b>#FFFFFF</div>
+    <div style="background:#14161c;color:#fff"><b>Ink 近黑</b>#14161C</div>
+    <div style="background:#f2f4f8"><b>Mist 浅灰</b>#F2F4F8</div>
+    <div style="background:#d43800;color:#fff"><b>Signal 信号橙</b>#D43800</div>
+  </div>
+  <table>
+    <tr><th>用途</th><th>浅色</th><th>深色</th></tr>
+    <tr><td>背景</td><td><i class="sw" style="background:#ffffff"></i>#FFFFFF</td><td><i class="sw" style="background:#121417"></i>#121417</td></tr>
+    <tr><td>卡片</td><td><i class="sw" style="background:#fff"></i>#FFFFFF</td><td><i class="sw" style="background:#1c1f24"></i>#1C1F24</td></tr>
+    <tr><td>文字</td><td><i class="sw" style="background:#14161c"></i>#14161C</td><td><i class="sw" style="background:#f2f3f5"></i>#F2F3F5</td></tr>
+    <tr><td>次要文字</td><td><i class="sw" style="background:#565c69"></i>#565C69</td><td><i class="sw" style="background:#a8b0bd"></i>#A8B0BD</td></tr>
+    <tr><td>主按钮</td><td><i class="sw" style="background:#d43800"></i>#D43800 配白字</td><td><i class="sw" style="background:#fb6c2b"></i>#FB6C2B 配近黑字</td></tr>
+    <tr><td>分隔线</td><td><i class="sw" style="background:#dde0e6"></i>#DDE0E6</td><td><i class="sw" style="background:#31363d"></i>#31363D</td></tr>
+  </table>
+  <p class="muted">主按钮文字对比度：浅色 4.80，深色 6.42。正文分别为 18.11 和 16.68。橙色不用来写浅灰底上的小字。网站里的颜色变量写在 src/styles/globals.css。</p>
+</section>
+<section>
+  <h2>字体</h2>
+  <p>两种字体，分工明确。Onest 负责界面、标题和正文；Barlow Condensed 特粗大写只用在整屏广告的大字上，平时不出现。两种都是 OFL 许可，可以商用。</p>
+  <p style="font-weight:700;font-size:clamp(34px,6vw,64px);line-height:1.05;letter-spacing:-.035em;max-width:none">AI skydive videos</p>
+  <p class="poster" style="font-size:clamp(64px,11vw,128px);max-width:none">Video that moves</p>
+  <p style="font-size:20px">Write one sentence or upload a picture.</p>
+  <table>
+    <tr><th>层级</th><th>字体与字重</th><th>用在哪里</th></tr>
+    <tr><td>广告大字</td><td>Barlow Condensed 800，大写</td><td>整屏大图，类名 poster</td></tr>
+    <tr><td>标题</td><td>Onest 700</td><td>页面和区块标题，类名 display</td></tr>
+    <tr><td>字标与数字</td><td>Onest 700</td><td>品牌名、价格，类名 wordmark</td></tr>
+    <tr><td>小标题</td><td>Onest 600</td><td>卡片和列表标题</td></tr>
+    <tr><td>正文</td><td>Onest 400</td><td>16 px 起，每行不超过 65 个字符</td></tr>
+  </table>
+</section>
+<section>
+  <h2>画面</h2>
+  <p>题材要杂：同一屏里至少出现三类题材，商品最多占一类。以电影感的写实画面为主，3D 和插画只用来展示风格。每张图只讲一件事，整屏大图里主体靠右，左边留给文字。</p>
+  <div class="shots"><img src="../public/media/smoke.jpg" alt="黑色背景上的橙色烟雾" style="object-position:60% 50%" /><img src="../public/media/catsuit.jpg" alt="穿西装的猫" /><img src="../public/media/paper.jpg" alt="剪纸森林" /></div>
+  <table>
+    <tr><th>整屏大图</th><th>背景色</th><th>文字</th></tr>
+    <tr><td>视频 rider</td><td><i class="sw" style="background:#12191c"></i>#12191C，左侧加深</td><td>白</td></tr>
+    <tr><td>图片 chamwide</td><td><i class="sw" style="background:#0b120f"></i>#0B120F，左侧加深</td><td>白</td></tr>
+    <tr><td>结尾 smoke</td><td><i class="sw" style="background:#14161c"></i>#14161C，左侧加深</td><td>白</td></tr>
+  </table>
+  <p>“Skydive” 只是品牌名：不使用跳伞、降落伞、高空俯冲一类的画面、图标和比喻。画面里不出现真实品牌、名人和水印。不要用紫粉渐变、发光边框和漂浮光斑。示意画面要注明，不能当作模型的真实输出。</p>
+</section>
+<section>
+  <h2>界面</h2>
+  <p style="display:flex;gap:16px;flex-wrap:wrap;align-items:center"><span class="btn">Generate video</span><span class="btn alt">Start creating</span><span class="link">Use this</span></p>
+  <p>按钮圆角 10 px，卡片和图片圆角 16 px。白底和浅灰底交替，分开相邻区块。首页最多三张整屏大图，中间隔着安静的内容，大图才有力量。系统开启减少动态效果时，视频停在封面。</p>
+</section>
+<section>
+  <h2>语气</h2>
+  <p>像一位有经验的摄影师在旁边提示：说得短，说得准，不吹牛。</p>
+  <table>
+    <tr><th>这样写</th><th>不这样写</th></tr>
+    <tr><td>Write what you want to see or upload a photo.</td><td>Unleash your limitless creativity.</td></tr>
+    <tr><td>This one did not work. Your credits were returned.</td><td>Oops! Something went wrong.</td></tr>
+    <tr><td>Every run shows its price in credits before you start it.</td><td>Unbeatable value for creators.</td></tr>
+  </table>
+  <p>主关键词写作 AI skydive，句中 skydive 小写；品牌名写作 Skydive AI。英文文案不用破折号。关键词要和视频、图片生成连在一起写。不把生成的视频说成真实影像。</p>
+</section>
+</main>
+</body>
+</html>

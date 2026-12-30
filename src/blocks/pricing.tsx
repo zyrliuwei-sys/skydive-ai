@@ -6,15 +6,18 @@ import { Clapperboard, Coins, Images } from 'lucide-react';
 import { toast } from 'sonner';
 
 import { useSession } from '@/core/auth/client';
-import { tDynamic } from '@/core/i18n/dynamic';
 import { useRouter } from '@/core/i18n/navigation';
-import { generationModels } from '@/config/generation';
+import {
+  SAMPLE_IMAGE_CREDITS,
+  SAMPLE_VIDEO_CREDITS,
+} from '@/config/generation';
 import { pricingCatalog } from '@/config/pricing';
 import { apiPost } from '@/lib/api-client';
 import { currentPathWithQuery } from '@/lib/redirect';
 import { m } from '@/paraglide/messages.js';
 import { getLocale } from '@/paraglide/runtime.js';
 import { usePublicConfig } from '@/hooks/use-public-config';
+import { CostCalculator } from '@/blocks/cost-calculator';
 import {
   PaymentProviderModal,
   type PaymentProvider,
@@ -33,12 +36,6 @@ const ALL_PROVIDERS: PaymentProvider[] = [
   'wechat',
 ];
 
-// What a credit balance buys, worked out from the generation catalog.
-const VIDEO_COST = generationModels['text-to-video'].cost({
-  resolution: '720p',
-  duration: 5,
-});
-const IMAGE_COST = generationModels['text-to-image'].cost({});
 const count = (n: number) => n.toLocaleString('en-US');
 const dollars = (cents: number) => `$${count(cents / 100)}`;
 
@@ -53,9 +50,13 @@ function toPlan(
     id: productId.replace('_', '-'),
     name: p.planName,
     description: opts.description,
-    price: dollars(p.priceInCents),
-    originalPrice: monthly ? dollars(monthly.priceInCents * 12) : undefined,
-    interval: p.plan ? (monthly ? 'yr' : 'mo') : undefined,
+    // Yearly plans show their monthly equivalent; the note states the charge.
+    price: monthly ? dollars(p.priceInCents / 12) : dollars(p.priceInCents),
+    originalPrice: monthly ? dollars(monthly.priceInCents) : undefined,
+    priceNote: monthly
+      ? m['landing.pricing.billed_yearly']({ price: dollars(p.priceInCents) })
+      : undefined,
+    interval: p.plan ? 'mo' : undefined,
     featured: opts.featured,
     features: [
       {
@@ -69,13 +70,13 @@ function toPlan(
       {
         icon: Clapperboard,
         label: m['landing.pricing.feature_videos']({
-          count: count(Math.floor(p.credits / VIDEO_COST)),
+          count: count(Math.floor(p.credits / SAMPLE_VIDEO_CREDITS)),
         }),
       },
       {
         icon: Images,
         label: m['landing.pricing.feature_images']({
-          count: count(Math.floor(p.credits / IMAGE_COST)),
+          count: count(Math.floor(p.credits / SAMPLE_IMAGE_CREDITS)),
         }),
       },
       { label: m['landing.pricing.feature_tools']() },
@@ -118,59 +119,9 @@ function pricingGroups(): PricingGroup[] {
   ];
 }
 
-/** Credit price of each tool, read from the generation catalog. */
-function RunCosts() {
-  const price = (n: number) =>
-    n === 1
-      ? m['landing.pricing.cost_credit']()
-      : m['landing.pricing.cost_credits']({ count: count(n) });
-  const rows = Object.values(generationModels).flatMap((model) =>
-    (model.resolutions ?? [undefined]).map((resolution) => ({
-      key: `${model.mode}-${resolution}`,
-      name: tDynamic(
-        `landing.workflows.${model.mode.replaceAll('-', '_')}.tab`
-      ),
-      detail: [model.label, resolution].filter(Boolean).join(', '),
-      prices: (model.durations ?? [undefined]).map((duration) => ({
-        key: String(duration),
-        length: duration
-          ? m['landing.pricing.cost_seconds']({ seconds: duration })
-          : null,
-        price: price(model.cost({ resolution, duration })),
-      })),
-    }))
-  );
-  return (
-    <div className="mt-16">
-      <h3 className="display text-3xl">{m['landing.pricing.costs_title']()}</h3>
-      <dl className="divide-border mt-5 divide-y">
-        {rows.map((row) => (
-          <div
-            key={row.key}
-            className="flex flex-col gap-2 py-4 sm:flex-row sm:items-center sm:justify-between"
-          >
-            <dt>
-              <span className="font-semibold">{row.name}</span>{' '}
-              <span className="text-muted-foreground">{row.detail}</span>
-            </dt>
-            <dd className="flex flex-wrap gap-x-8 gap-y-1 tabular-nums">
-              {row.prices.map((p) => (
-                <span key={p.key}>
-                  {p.length && (
-                    <span className="text-muted-foreground">{p.length} </span>
-                  )}
-                  {p.price}
-                </span>
-              ))}
-            </dd>
-          </div>
-        ))}
-      </dl>
-    </div>
-  );
-}
-
-export function Pricing({ title }: { title?: string } = {}) {
+/** `page` renders it as the body of /pricing, with the page's own heading. */
+export function Pricing({ page }: { page?: boolean } = {}) {
+  const Heading = page ? 'h1' : 'h2';
   const router = useRouter();
   const { data: session } = useSession();
 
@@ -238,6 +189,11 @@ export function Pricing({ title }: { title?: string } = {}) {
       return;
     }
 
+    if (configsData && enabledProviders.length === 0) {
+      toast.error(m['landing.pricing.checkout_unavailable']());
+      return;
+    }
+
     const selectEnabled = configs.select_payment_enabled === 'true';
     const defaultProvider = (configs.default_payment_provider ||
       enabledProviders[0] ||
@@ -258,18 +214,21 @@ export function Pricing({ title }: { title?: string } = {}) {
   }
 
   return (
-    <section id="pricing" className="px-4 py-16 sm:px-6 sm:py-24">
-      <div className="mx-auto max-w-6xl">
-        <div className="mb-10 text-center">
-          <h2 className="display text-5xl sm:text-6xl">
-            {title ?? m['landing.pricing.title']()}
-          </h2>
-          <p className="text-muted-foreground mt-3 text-lg">
+    <section
+      id="pricing"
+      className="bg-muted scroll-mt-16 px-4 py-20 sm:px-6 sm:py-28"
+    >
+      <div className="mx-auto max-w-7xl">
+        <div className="mb-10">
+          <Heading className="display text-[2.75rem] sm:text-7xl">
+            {m['landing.pricing.title']()}
+          </Heading>
+          <p className="text-muted-foreground mt-4 text-lg">
             {m['landing.pricing.description']()}
           </p>
         </div>
         <PricingTable groups={groups} onCheckout={handleCheckout} />
-        <RunCosts />
+        <CostCalculator plans={groups[0].plans} onChoose={handleCheckout} />
       </div>
 
       <PaymentProviderModal
@@ -285,7 +244,11 @@ export function Pricing({ title }: { title?: string } = {}) {
         loadingProvider={loadingProvider}
         onSelect={handleProviderSelect}
         planName={pendingPlan?.name}
-        price={pendingPlan?.price}
+        price={
+          pendingPlan?.priceInCents
+            ? dollars(pendingPlan.priceInCents)
+            : undefined
+        }
       />
     </section>
   );

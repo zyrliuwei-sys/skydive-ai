@@ -13,7 +13,9 @@ import {
   type GenerationView,
 } from '@/config/generation';
 import { apiGet } from '@/lib/api-client';
+import { cn } from '@/lib/utils';
 import { m } from '@/paraglide/messages.js';
+import { LoopVideo } from '@/components/loop-video';
 import { Button, buttonVariants } from '@/components/ui/button';
 
 const POLL_MS = 5000;
@@ -42,7 +44,7 @@ function Creation({ initial }: { initial: GenerationView }) {
 
   const asset = item.assets[0];
   return (
-    <li className="bg-card mb-4 break-inside-avoid overflow-hidden rounded-2xl">
+    <li className="bg-card mb-4 break-inside-avoid overflow-hidden rounded-xl border">
       {item.status === 'success' && asset ? (
         item.media === 'video' ? (
           <video
@@ -113,6 +115,46 @@ function Creation({ initial }: { initial: GenerationView }) {
   );
 }
 
+/** Stands in for the shelf until there is work to show. */
+function EmptyShelf({
+  body,
+  cta,
+  href,
+}: {
+  body: string;
+  cta: string;
+  href: string;
+}) {
+  return (
+    <div className="bg-card grid overflow-hidden rounded-2xl md:grid-cols-[5fr_7fr]">
+      <div className="flex flex-col items-start justify-center p-7 sm:p-10">
+        <h3 className="display text-2xl sm:text-3xl">
+          {m['create.empty_title']()}
+        </h3>
+        <p className="text-muted-foreground mt-3 max-w-sm text-lg leading-relaxed">
+          {body}
+        </p>
+        <Link
+          href={href}
+          className={cn(buttonVariants(), 'mt-7 h-11 px-6 text-base')}
+        >
+          {cta}
+        </Link>
+      </div>
+      <div className="grid grid-cols-3 gap-1.5 max-md:order-first max-md:h-44">
+        {['detective', 'paper', 'golf'].map((clip) => (
+          <LoopVideo
+            key={clip}
+            src={`/media/${clip}.mp4`}
+            poster={`/media/${clip}.jpg`}
+            className="md:h-80"
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
 /** Everything the signed-in user has made, newest first. */
 export function Creations() {
   const { data: session, isPending } = useSession();
@@ -134,15 +176,11 @@ export function Creations() {
   if (isPending) return null;
   if (!signedIn) {
     return (
-      <div className="flex flex-col items-start gap-4 py-4">
-        <p className="text-muted-foreground">{m['create.signed_out']()}</p>
-        <Link
-          href="/sign-in?callbackUrl=/create"
-          className={buttonVariants({ variant: 'outline' })}
-        >
-          {m['create.sign_in']()}
-        </Link>
-      </div>
+      <EmptyShelf
+        body={m['create.signed_out']()}
+        cta={m['create.sign_in']()}
+        href="/sign-in?callbackUrl=/create"
+      />
     );
   }
   if (list.isPending) {
@@ -159,7 +197,13 @@ export function Creations() {
     );
   }
   if (items.length === 0) {
-    return <p className="text-muted-foreground">{m['create.empty']()}</p>;
+    return (
+      <EmptyShelf
+        body={m['create.empty']()}
+        cta={m['landing.scenes.title']()}
+        href="/create#scenes"
+      />
+    );
   }
   return (
     <>

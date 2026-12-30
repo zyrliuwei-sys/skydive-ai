@@ -17,25 +17,25 @@ export function GuestPostLanding() {
 
   return (
     <section className="px-4 py-20 sm:py-28">
-      <div className="mx-auto max-w-4xl">
-        <div className="text-center">
-          <h1 className="font-serif text-4xl font-normal tracking-tight sm:text-5xl">
+      <div className="mx-auto max-w-5xl">
+        <div>
+          <h1 className="display text-4xl sm:text-5xl">
             {m['guest_posts.landing.title']()}
           </h1>
-          <p className="text-muted-foreground mx-auto mt-5 max-w-2xl">
+          <p className="text-muted-foreground mt-5 max-w-2xl text-lg">
             {m['guest_posts.landing.description']()}
           </p>
         </div>
 
         {!isPending && !info?.enabled ? (
-          <p className="text-muted-foreground mt-12 text-center">
+          <p className="text-muted-foreground mt-12">
             {m['guest_posts.closed']()}
           </p>
         ) : (
           <>
-            <ol className="mt-14 grid gap-4 sm:grid-cols-3">
+            <ol className="mt-14 grid gap-8 sm:grid-cols-3">
               {steps.map((s, i) => (
-                <li key={i} className="rounded-2xl border p-5">
+                <li key={i}>
                   <s.icon className="text-muted-foreground size-5" />
                   <p className="mt-3 text-sm">
                     <span className="font-medium">{i + 1}. </span>
@@ -49,10 +49,10 @@ export function GuestPostLanding() {
               {(info?.packages ?? []).map((p) => (
                 <div
                   key={p.productId}
-                  className="flex flex-col rounded-2xl border p-6"
+                  className="bg-card flex flex-col rounded-xl border p-6"
                 >
                   <p className="font-medium">{p.planName}</p>
-                  <p className="mt-2 text-3xl font-semibold">
+                  <p className="wordmark mt-2 text-4xl">
                     {formatPrice(p.priceInCents, p.currency)}
                   </p>
                   <ul className="text-muted-foreground mt-4 space-y-2 text-sm">
@@ -77,7 +77,7 @@ export function GuestPostLanding() {
               ))}
             </div>
 
-            <p className="text-muted-foreground mt-6 text-center text-xs">
+            <p className="text-muted-foreground mt-6 text-sm">
               {m['guest_posts.landing.disclosure']()}
             </p>
           </>

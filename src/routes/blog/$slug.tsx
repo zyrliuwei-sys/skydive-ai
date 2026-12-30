@@ -209,7 +209,7 @@ function BlogPostPage() {
     post.source === 'local' ? loadLocalPost(post.slug, locale)?.default : null;
 
   return (
-    <div className="dark bg-background text-foreground flex min-h-screen flex-col">
+    <div className="bg-background text-foreground flex min-h-screen flex-col">
       <Header />
       <main className="flex-1 px-6 py-12 md:px-8 md:py-16">
         {post.preview && (
@@ -234,9 +234,7 @@ function BlogPostPage() {
                 {m['blog.sponsored']()}
               </span>
             )}
-            <h1 className="text-foreground text-3xl font-semibold tracking-tight md:text-4xl">
-              {post.title}
-            </h1>
+            <h1 className="display text-3xl md:text-5xl">{post.title}</h1>
             <div className="text-muted-foreground mt-4 flex items-center gap-4 text-sm">
               <span className="inline-flex items-center gap-1.5">
                 <Calendar className="size-4" />
@@ -267,12 +265,12 @@ function BlogPostPage() {
             <img
               src={post.image}
               alt={post.title}
-              className="border-border mb-8 w-full rounded-2xl border object-cover"
+              className="border-border mb-8 w-full rounded-xl border object-cover"
             />
           )}
 
           {LocalContent ? (
-            <div className="text-foreground/90 text-[15px] leading-7">
+            <div className="text-[17px] leading-8">
               <MDXProvider components={mdxComponents}>
                 <LocalContent />
               </MDXProvider>

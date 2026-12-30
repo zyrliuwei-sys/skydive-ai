@@ -158,6 +158,19 @@ Keep `CONFIG_ENCRYPTION_KEY` the same across environments so both can read
 encrypted settings. Generate SQL with `pnpm db:generate`, review it and apply
 it with `pnpm exec wrangler d1 migrations apply DB --remote`.
 
+### Connect R2 through the Worker binding
+
+In `wrangler.jsonc`, bind the R2 bucket as `BUCKET`, set `remote` to `true`
+and set `vars.R2_BUCKET_NAME` to the same bucket name. Restart `pnpm dev`.
+In Admin → Settings → Storage, enable the R2 binding and enter the bucket
+name and upload path. This mode needs no S3 credentials.
+
+Leave Domain blank for a private bucket. The app signs each image URL with
+`AUTH_SECRET`. Anyone with the complete link can read that image until the
+object is removed or the signing secret changes. Localhost URLs only work
+on the local machine. External generation services need a reachable app URL
+or a public domain serving the bucket.
+
 ## License
 
 This is proprietary software. See [LICENSE](./LICENSE) for the full license agreement.

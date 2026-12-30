@@ -1,14 +1,4 @@
-/**
- * Authoritative generation catalog: which models the site offers, what each
- * accepts, and what a run costs in credits. The API trusts only this file.
- * The browser sends choices (mode, size, length) and never a price.
- *
- * Costs mirror SeeAPI's own per-run credits (1 site credit = 1 SeeAPI credit),
- * so margin comes from the credit price in src/config/pricing.ts. When SeeAPI
- * changes a price, update `cost` here.
- *
- * Imported by the browser too: no secrets or server imports.
- */
+// Shared by the composer, price sheet and server. No client-supplied prices.
 import { z } from 'zod';
 
 export const GENERATION_MODES = [
@@ -30,7 +20,6 @@ export interface GenerationModel {
   mode: GenerationMode;
   media: GenerationMedia;
   label: string;
-  /** SeeAPI `model` and `endpoint`. */
   model: string;
   endpoint: string;
   needsImage: boolean;
@@ -39,7 +28,6 @@ export interface GenerationModel {
   resolutions?: readonly string[];
   durations?: readonly number[];
   cost: (s: GenerationSettings) => number;
-  /** SeeAPI `input` body, built from validated settings. */
   input: (
     prompt: string,
     s: GenerationSettings,
@@ -47,92 +35,181 @@ export interface GenerationModel {
   ) => Record<string, unknown>;
 }
 
-const RATIOS = ['16:9', '9:16', '1:1', '4:3', '3:4'] as const;
-const VIDEO_CREDITS_PER_SECOND: Record<string, number> = {
-  '720p': 21,
-  '1080p': 32,
+// SeeAPI /v1/prices, provider "seeapi". Round once on the whole job.
+export const CREDIT_MULTIPLIER = 7.5;
+export function siteCredits(credits: number) {
+  if (!Number.isFinite(credits) || credits <= 0)
+    throw new Error('Missing generation rate');
+  return Math.ceil(credits * CREDIT_MULTIPLIER);
+}
+
+const RATIOS = ['16:9', '9:16', '1:1', '4:3', '3:4'];
+type VideoSpec = {
+  model: string;
+  label: string;
+  ratios: string[];
+  durations: number[];
+  imageField: 'first_frame_image' | 'input_images' | 'reference_images';
+  imageRatio?: boolean;
+  // One rate per supported resolution, or a flat rate by duration.
+  rates:
+    | { perSecond: Record<string, number> }
+    | { perClip: Record<string, number> }
+    | { byDuration: Record<number, number> };
+  qualityField?: 'quality';
+  extra?: Record<string, boolean | string>;
 };
 
-export const generationModels: Record<GenerationMode, GenerationModel> = {
-  'text-to-video': {
-    mode: 'text-to-video',
-    media: 'video',
-    label: 'Wan 2.7',
+const videos: VideoSpec[] = [
+  {
+    model: 'veo-3-1-lite',
+    label: 'Veo 3.1 Lite',
+    ratios: ['16:9', '9:16'],
+    durations: [8, 6, 4],
+    rates: { perClip: { '720p': 40, '1080p': 50, '4k': 200 } },
+    imageField: 'input_images',
+    imageRatio: true,
+    extra: { is_public: false },
+  },
+  {
     model: 'wan-2-7',
-    endpoint: 'text-to-video',
-    needsImage: false,
-    maxPrompt: 2000,
-    aspectRatios: RATIOS,
-    resolutions: ['720p', '1080p'],
+    label: 'Wan 2.7',
+    ratios: RATIOS,
     durations: [5, 10, 15],
-    cost: (s) =>
-      VIDEO_CREDITS_PER_SECOND[s.resolution ?? '720p'] * (s.duration ?? 5),
-    input: (prompt, s) => ({
-      prompt,
-      aspect_ratio: s.aspectRatio,
-      resolution: s.resolution,
-      duration_seconds: s.duration,
-      nsfw_checker: true,
-    }),
+    rates: { perSecond: { '720p': 21, '1080p': 32 } },
+    imageField: 'first_frame_image',
+    extra: { nsfw_checker: true },
   },
-  'image-to-video': {
-    mode: 'image-to-video',
-    media: 'video',
-    label: 'Kling 2.1 Pro',
-    model: 'kling-v2-1-pro',
-    endpoint: 'image-to-video',
-    needsImage: true,
-    maxPrompt: 2000,
+  {
+    model: 'kling-v2-5',
+    label: 'Kling 2.5',
+    ratios: ['16:9', '9:16', '1:1'],
     durations: [5, 10],
-    cost: (s) => (s.duration === 10 ? 140 : 70),
-    input: (prompt, s, imageUrl) => ({
-      prompt,
-      input_images: [imageUrl],
-      duration_seconds: s.duration,
-    }),
+    rates: { byDuration: { 5: 56, 10: 112 } },
+    imageField: 'first_frame_image',
   },
-  'text-to-image': {
-    mode: 'text-to-image',
-    media: 'image',
-    label: 'Z-Image Turbo',
-    model: 'z-image-turbo',
-    endpoint: 'text-to-image',
-    needsImage: false,
-    maxPrompt: 1000,
-    aspectRatios: RATIOS,
-    cost: () => 1,
-    input: (prompt, s) => ({
-      prompt,
-      aspect_ratio: s.aspectRatio,
-      nsfw_checker: true,
-    }),
+  {
+    model: 'seedance-2-mini',
+    label: 'Seedance 2.0 Mini',
+    ratios: [...RATIOS, '21:9'],
+    durations: [5, 10, 15],
+    rates: { perSecond: { '480p': 10, '720p': 20 } },
+    imageField: 'first_frame_image',
+    imageRatio: true,
+    extra: { generate_audio: false, nsfw_checker: true },
   },
-  'image-edit': {
-    mode: 'image-edit',
-    media: 'image',
-    label: 'Qwen Image Edit',
-    model: 'qwen-image-edit',
-    endpoint: 'image-edit',
-    needsImage: true,
-    maxPrompt: 2000,
-    aspectRatios: RATIOS,
-    cost: () => 6,
-    input: (prompt, s, imageUrl) => ({
-      prompt,
-      input_images: [imageUrl],
-      aspect_ratio: s.aspectRatio,
-      nsfw_checker: true,
-    }),
+  {
+    model: 'grok-imagine-video',
+    label: 'Grok Imagine Video',
+    ratios: ['16:9', '9:16', '1:1', '3:2', '2:3'],
+    durations: [6, 8, 10, 15],
+    rates: { perSecond: { '480p': 6, '720p': 10, '1080p': 18 } },
+    imageField: 'reference_images',
+    extra: { mode: 'normal', nsfw_checker: true },
   },
-};
+  {
+    model: 'pixverse-v6',
+    label: 'PixVerse V6',
+    ratios: [...RATIOS, '21:9', '2:3', '3:2'],
+    durations: [5, 10, 15],
+    rates: { perSecond: { '360p': 6, '540p': 7, '720p': 10, '1080p': 19 } },
+    qualityField: 'quality',
+    imageField: 'input_images',
+    extra: { generate_audio_switch: false },
+  },
+];
 
-/** The mode follows from what the user wants and whether an image is attached. */
-export function modeFor(
-  media: GenerationMedia,
-  hasImage: boolean
-): GenerationMode {
-  if (media === 'video') return hasImage ? 'image-to-video' : 'text-to-video';
-  return hasImage ? 'image-edit' : 'text-to-image';
+function videoModel(spec: VideoSpec, needsImage: boolean): GenerationModel {
+  const { model, label, durations, rates, imageField } = spec;
+  const mode = needsImage ? 'image-to-video' : 'text-to-video';
+  const aspectRatios = needsImage && !spec.imageRatio ? undefined : spec.ratios;
+  const resolutions =
+    'byDuration' in rates
+      ? undefined
+      : Object.keys('perClip' in rates ? rates.perClip : rates.perSecond);
+  return {
+    mode,
+    media: 'video',
+    label,
+    model,
+    endpoint: mode,
+    needsImage,
+    maxPrompt: 2000,
+    aspectRatios,
+    resolutions,
+    durations,
+    cost: (s) => {
+      const duration = s.duration ?? durations[0];
+      const resolution = s.resolution ?? resolutions?.[0] ?? '';
+      if ('byDuration' in rates) return siteCredits(rates.byDuration[duration]);
+      if ('perClip' in rates) return siteCredits(rates.perClip[resolution]);
+      return siteCredits(rates.perSecond[resolution] * duration);
+    },
+    input: (prompt, s, imageUrl) => ({
+      prompt,
+      ...(aspectRatios && { aspect_ratio: s.aspectRatio }),
+      ...(resolutions && { [spec.qualityField ?? 'resolution']: s.resolution }),
+      duration_seconds: s.duration,
+      ...(needsImage && {
+        [imageField]:
+          imageField === 'first_frame_image' ? imageUrl : [imageUrl],
+      }),
+      ...spec.extra,
+    }),
+  };
+}
+
+const images = [
+  { model: 'z-image-turbo', label: 'Z-Image Turbo', credits: 1, edit: false },
+  { model: 'nano-banana', label: 'Nano Banana', credits: 6, edit: true },
+  { model: 'seedream-4', label: 'Seedream 4.0', credits: 8, edit: true },
+];
+function imageModel(
+  spec: (typeof images)[number],
+  needsImage: boolean
+): GenerationModel {
+  const { model, label, credits } = spec;
+  const resolutions = model === 'seedream-4' ? ['1K', '2K', '4K'] : undefined;
+  return {
+    mode: needsImage ? 'image-edit' : 'text-to-image',
+    media: 'image',
+    label,
+    model,
+    endpoint: needsImage ? 'image-to-image' : 'text-to-image',
+    needsImage,
+    maxPrompt: model === 'z-image-turbo' ? 1000 : 2000,
+    aspectRatios: RATIOS,
+    resolutions,
+    cost: () => siteCredits(credits),
+    input: (prompt, s, imageUrl) => ({
+      prompt,
+      aspect_ratio: s.aspectRatio,
+      nsfw_checker: true,
+      ...(resolutions && { resolution: s.resolution }),
+      ...(needsImage && { input_images: [imageUrl] }),
+    }),
+  };
+}
+
+export const modelsByMode: Record<GenerationMode, readonly GenerationModel[]> =
+  {
+    'text-to-video': videos.map((spec) => videoModel(spec, false)),
+    'image-to-video': videos.map((spec) => videoModel(spec, true)),
+    'text-to-image': images.map((spec) => imageModel(spec, false)),
+    'image-edit': images
+      .filter((spec) => spec.edit)
+      .map((spec) => imageModel(spec, true)),
+  };
+
+/** The default runs, quoted on the price sheet: 8 seconds of 720p, one image. */
+export const SAMPLE_VIDEO_CREDITS = modelsByMode['text-to-video'][0].cost({});
+export const SAMPLE_IMAGE_CREDITS = modelsByMode['text-to-image'][0].cost({});
+
+export function findGenerationModel(mode: GenerationMode, model?: string) {
+  const options = modelsByMode[mode];
+  return model === undefined
+    ? options[0]
+    : options.find((option) => option.model === model);
 }
 
 /** Keep only settings the model supports; anything else becomes its default. */
@@ -152,6 +229,7 @@ export function resolveSettings(
 
 export const generationRequestSchema = z.object({
   mode: z.enum(GENERATION_MODES),
+  model: z.string().min(1).max(80).optional(),
   prompt: z.string().trim().min(3).max(2000),
   imageUrl: z.string().max(1000).optional(),
   aspectRatio: z.string().max(10).optional(),

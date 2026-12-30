@@ -20,6 +20,7 @@
   },
   "include": ["**/*.ts", "**/*.tsx"],
   "exclude": [
+    "tools/seeapi-installer/files",
     "node_modules",
     ".output",
     ".nitro",

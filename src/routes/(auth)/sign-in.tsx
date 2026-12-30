@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useForm } from '@tanstack/react-form';
 import { createFileRoute } from '@tanstack/react-router';
+import { Eye, EyeOff } from 'lucide-react';
 import { z } from 'zod';
 
 import { authClient, signIn, useSession } from '@/core/auth/client';
@@ -22,6 +23,8 @@ import {
 } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 
+import { syncSignInFields } from './-sign-in-form';
+
 const signInSchema = z.object({
   email: z.string().email(m['common.sign.email_placeholder']()),
   password: z.string().min(1),
@@ -33,6 +36,7 @@ function SignInPage() {
   // Set right before we navigate so the already-signed-in effect doesn't also fire.
   const navigatingRef = useRef(false);
   const [error, setError] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
 
   // callbackUrl: internal page path, goes there directly after login.
   // redirect: either an internal path (same thing) or an app protocol URL like
@@ -113,7 +117,11 @@ function SignInPage() {
             router.push(verifyPath);
             return;
           }
-          setError(msg || 'Sign in failed');
+          setError(
+            code === 'INVALID_EMAIL_OR_PASSWORD'
+              ? m['common.sign.invalid_credentials']()
+              : msg || m['common.sign.sign_in_failed']()
+          );
         } else {
           // Hard navigation so the destination reloads with a fresh session
           // cookie — a client push would let the guard read a stale (logged-out)
@@ -122,7 +130,7 @@ function SignInPage() {
           window.location.assign(localizeHref(afterLoginUrl));
         }
       } catch (err: any) {
-        setError(err.message || 'Sign in failed');
+        setError(err.message || m['common.sign.sign_in_failed']());
       }
     },
   });
@@ -132,9 +140,9 @@ function SignInPage() {
   }
 
   return (
-    <div className="bg-muted flex min-h-svh flex-col items-center justify-center gap-6 p-6 md:p-10">
+    <div className="flex min-h-full flex-1 flex-col items-center justify-center gap-6 p-6 md:p-10">
       <div className="flex w-full max-w-sm flex-col gap-6">
-        <Link href="/" className="self-center font-serif text-lg italic">
+        <Link href="/" className="wordmark self-center text-lg">
           {configs.app_name || envConfigs.app_name}
         </Link>
         <Card>
@@ -155,14 +163,22 @@ function SignInPage() {
               </div>
             ) : (
               <form
+                method="post"
+                onInput={() => setError('')}
                 onSubmit={(e) => {
                   e.preventDefault();
-                  form.handleSubmit();
+                  if (form.state.isSubmitting) return;
+                  syncSignInFields(form, new FormData(e.currentTarget));
+                  setShowPassword(false);
+                  void form.handleSubmit();
                 }}
               >
                 <FieldGroup>
                   {error && (
-                    <div className="bg-destructive/10 text-destructive rounded-lg p-3 text-sm">
+                    <div
+                      role="alert"
+                      className="bg-destructive/10 text-destructive rounded-lg p-3 text-sm"
+                    >
                       {error}
                     </div>
                   )}
@@ -224,6 +240,7 @@ function SignInPage() {
                             field={field}
                             label={m['common.sign.email_title']()}
                             type="email"
+                            autoComplete="username"
                             required
                             placeholder={m['common.sign.email_placeholder']()}
                           />
@@ -257,21 +274,49 @@ function SignInPage() {
                                   </Link>
                                 )}
                               </div>
-                              <Input
-                                id={field.name}
-                                name={field.name}
-                                type="password"
-                                value={field.state.value}
-                                onChange={(e) =>
-                                  field.handleChange(e.target.value)
-                                }
-                                onBlur={field.handleBlur}
-                                required
-                                placeholder={m[
-                                  'common.sign.password_placeholder'
-                                ]()}
-                                aria-invalid={errMsg ? true : undefined}
-                              />
+                              <div className="relative">
+                                <Input
+                                  id={field.name}
+                                  name={field.name}
+                                  type={showPassword ? 'text' : 'password'}
+                                  autoComplete="current-password"
+                                  spellCheck={false}
+                                  autoCapitalize="none"
+                                  className="pr-10"
+                                  value={field.state.value}
+                                  onChange={(e) =>
+                                    field.handleChange(e.target.value)
+                                  }
+                                  onBlur={field.handleBlur}
+                                  required
+                                  placeholder={m[
+                                    'common.sign.password_placeholder'
+                                  ]()}
+                                  aria-invalid={errMsg ? true : undefined}
+                                />
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="icon-sm"
+                                  className="text-muted-foreground absolute top-1/2 right-1 -translate-y-1/2"
+                                  aria-label={
+                                    showPassword
+                                      ? m['common.sign.hide_password']()
+                                      : m['common.sign.show_password']()
+                                  }
+                                  onClick={(e) => {
+                                    const element = e.currentTarget.form;
+                                    if (element)
+                                      syncSignInFields(
+                                        form,
+                                        new FormData(element)
+                                      );
+                                    setShowPassword((visible) => !visible);
+                                  }}
+                                >
+                                  {showPassword ? <EyeOff /> : <Eye />}
+                                </Button>
+                              </div>
                               {errMsg && (
                                 <p className="text-destructive text-sm">
                                   {errMsg}

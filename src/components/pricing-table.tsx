@@ -22,6 +22,8 @@ export interface PricingPlan {
   description?: string;
   price: string;
   originalPrice?: string;
+  /** Shown under the price, e.g. what is charged and when. */
+  priceNote?: string;
   currency?: string;
   interval?: string;
   featured?: boolean;
@@ -107,85 +109,88 @@ export function PricingTable({
   }
 
   return (
-    <div className="space-y-10">
-      {/* Group tabs — pill toggle */}
+    <div className="space-y-6">
       {groups.length > 1 && (
-        <div className="flex justify-center">
-          <div className="border-border bg-muted/40 inline-flex items-center rounded-full border p-1">
-            {groups.map((group) => (
-              <button
-                key={group.key}
-                onClick={() => setActiveGroup(group.key)}
-                className={cn(
-                  'rounded-full px-5 py-1.5 text-sm font-medium transition-colors',
-                  activeGroup === group.key
-                    ? 'bg-background text-foreground shadow-sm'
-                    : 'text-muted-foreground hover:text-foreground'
-                )}
-              >
-                {group.label}
-              </button>
-            ))}
-          </div>
+        <div className="bg-card inline-flex rounded-lg p-1">
+          {groups.map((group) => (
+            <button
+              key={group.key}
+              type="button"
+              aria-pressed={activeGroup === group.key}
+              onClick={() => setActiveGroup(group.key)}
+              className={cn(
+                'focus-visible:ring-ring h-10 rounded-[calc(var(--radius-md)-3px)] px-4 text-sm font-semibold transition-colors outline-none focus-visible:ring-2 sm:px-6',
+                activeGroup === group.key
+                  ? 'bg-foreground text-background'
+                  : 'text-muted-foreground hover:text-foreground'
+              )}
+            >
+              {group.label}
+            </button>
+          ))}
         </div>
       )}
 
-      {/* Plans grid */}
       <div
         className={cn(
-          'mx-auto grid gap-6',
+          'grid gap-4 lg:gap-5',
           currentGroup?.plans.length === 2
-            ? 'max-w-3xl sm:grid-cols-2'
+            ? 'lg:grid-cols-2'
             : currentGroup?.plans.length === 3
-              ? 'max-w-5xl sm:grid-cols-2 lg:grid-cols-3'
-              : 'max-w-6xl sm:grid-cols-2 lg:grid-cols-4'
+              ? 'lg:grid-cols-3'
+              : 'lg:grid-cols-4'
         )}
       >
         {currentGroup?.plans.map((plan) => (
           <div
             key={plan.id}
             className={cn(
-              'border-border relative flex flex-col rounded-2xl border p-8 transition-all',
+              'flex flex-col rounded-2xl p-6 sm:p-8',
               plan.featured
-                ? 'bg-card border-primary'
-                : 'bg-background hover:border-foreground/30'
+                ? 'bg-primary text-primary-foreground [&_.text-muted-foreground]:text-current'
+                : 'bg-card'
             )}
           >
-            {/* Plan name */}
-            {plan.name && (
-              <p className="text-foreground mb-2 text-lg font-semibold">
-                {plan.name}
-              </p>
+            {plan.name && <p className="text-2xl font-semibold">{plan.name}</p>}
+            {plan.description && (
+              <p className="text-muted-foreground mt-1">{plan.description}</p>
             )}
 
-            {/* Price */}
-            <div className="mb-2 flex items-baseline gap-1">
-              <span className="font-serif text-6xl font-semibold">
-                {plan.price}
-              </span>
+            <div className="mt-8 flex flex-wrap items-baseline gap-x-2">
+              <span className="poster text-7xl sm:text-8xl">{plan.price}</span>
               {plan.interval && (
-                <span className="text-muted-foreground text-sm">
-                  /{plan.interval}
+                <span className="text-muted-foreground">/{plan.interval}</span>
+              )}
+              {plan.originalPrice && (
+                <span className="text-muted-foreground line-through">
+                  {plan.originalPrice}
                 </span>
               )}
             </div>
-            {plan.originalPrice && (
-              <span className="text-muted-foreground mb-1 text-sm line-through">
-                {plan.originalPrice}
-              </span>
+            {plan.priceNote && (
+              <p className="text-muted-foreground mt-2">{plan.priceNote}</p>
             )}
 
-            {/* Description */}
-            {plan.description && (
-              <p className="text-muted-foreground mb-8 text-sm">
-                {plan.description}
-              </p>
-            )}
+            <ul className="mt-8 mb-9 space-y-3">
+              {plan.features.map((feature, i) => {
+                const isObj = typeof feature !== 'string';
+                const Icon: IconComponent = (isObj && feature.icon) || Check;
+                const label = isObj ? feature.label : feature;
+                return (
+                  <li key={i} className="flex items-start gap-3">
+                    <Icon className="text-muted-foreground mt-1 size-4 shrink-0" />
+                    <span>{label}</span>
+                  </li>
+                );
+              })}
+            </ul>
 
-            {/* CTA — full-width pill */}
             <Button
-              variant={plan.featured ? 'default' : 'outline'}
-              className="h-11 w-full rounded-lg text-base font-semibold"
+              variant={plan.featured ? 'default' : 'secondary'}
+              className={cn(
+                'mt-auto h-12 w-full text-base font-semibold',
+                plan.featured && 'bg-cloud text-ink hover:bg-cloud/85'
+              )}
               onClick={() => handleCheckout(plan)}
               disabled={loadingId === plan.id}
             >
@@ -193,21 +198,6 @@ export function PricingTable({
                 ? m['common.pricing.processing']()
                 : plan.buttonText || m['common.pricing.get_started']()}
             </Button>
-
-            {/* Features */}
-            <ul className="mt-8 space-y-3">
-              {plan.features.map((feature, i) => {
-                const isObj = typeof feature !== 'string';
-                const Icon: IconComponent = (isObj && feature.icon) || Check;
-                const label = isObj ? feature.label : feature;
-                return (
-                  <li key={i} className="flex items-center gap-2.5 text-sm">
-                    <Icon className="text-muted-foreground size-4 shrink-0" />
-                    <span className="text-foreground/90">{label}</span>
-                  </li>
-                );
-              })}
-            </ul>
           </div>
         ))}
       </div>

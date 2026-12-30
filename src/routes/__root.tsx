@@ -12,6 +12,7 @@ import {
 import { createServerFn } from '@tanstack/react-start';
 import { ThemeProvider } from 'next-themes';
 
+import { Link } from '@/core/i18n/navigation';
 import { envConfigs } from '@/config';
 import {
   APPEARANCE_CONFIG_KEYS,
@@ -28,6 +29,8 @@ import {
 } from '@/config/appearance';
 import { parseCookieConsent } from '@/lib/cookie-consent';
 import { getQueryClient } from '@/lib/query-client';
+import { cn } from '@/lib/utils';
+import { m } from '@/paraglide/messages.js';
 import { getLocale, locales, localizeUrl } from '@/paraglide/runtime.js';
 import { useAppearance } from '@/hooks/use-appearance';
 import { useCookieConsent } from '@/hooks/use-cookie-consent';
@@ -39,16 +42,11 @@ import { Plausible } from '@/components/analytics/plausible';
 import { CustomerService } from '@/components/customer-service';
 import { GoogleOneTap } from '@/components/google-one-tap';
 import { SandboxPreviewBridge } from '@/components/sandbox-preview-bridge';
+import { buttonVariants } from '@/components/ui/button';
 import { Toaster } from '@/components/ui/sonner';
 
-import '@fontsource/barlow/400.css';
-import '@fontsource/barlow/500.css';
-import '@fontsource/barlow/600.css';
-import '@fontsource/barlow/700.css';
-import '@fontsource/barlow-condensed/500.css';
-import '@fontsource/barlow-condensed/600.css';
-import '@fontsource/barlow-condensed/500-italic.css';
-import '@fontsource/barlow-condensed/600-italic.css';
+import '@fontsource-variable/onest';
+import '@fontsource/barlow-condensed/latin-800.css';
 import '@fontsource-variable/inter';
 import '@fontsource-variable/nunito';
 import '@fontsource-variable/source-serif-4';
@@ -150,7 +148,7 @@ export const Route = createRootRoute({
       ],
       links: [
         { rel: 'icon', href: '/favicon.svg', type: 'image/svg+xml' },
-        { rel: 'apple-touch-icon', href: '/favicon.svg' },
+        { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' },
         ...locales.map((loc) => ({
           rel: 'alternate',
           hrefLang: loc,
@@ -245,20 +243,35 @@ function RootDocument({ children }: { children: ReactNode }) {
 
 function NotFound() {
   return (
-    <div className="bg-background text-foreground flex min-h-screen flex-col items-center justify-center gap-4">
-      <h1 className="text-6xl font-bold">404</h1>
-      <p className="text-muted-foreground">Page not found</p>
-      <a href="/" className="text-sm underline underline-offset-4">
-        Back to home
-      </a>
-    </div>
+    <main className="bg-background text-foreground grid min-h-svh lg:grid-cols-2">
+      <div className="flex flex-col items-start justify-center gap-5 px-6 py-16 sm:px-12 lg:px-20">
+        <p className="text-muted-foreground font-medium">404</p>
+        <h1 className="display text-4xl sm:text-5xl">
+          {m['common.not_found.title']()}
+        </h1>
+        <p className="text-muted-foreground text-lg">
+          {m['common.not_found.description']()}
+        </p>
+        <Link
+          href="/"
+          className={cn(buttonVariants(), 'mt-3 h-11 px-5 text-base')}
+        >
+          {m['common.not_found.back_home']()}
+        </Link>
+      </div>
+      <img
+        src="/media/notfound.jpg"
+        alt=""
+        className="hidden size-full max-h-svh object-cover lg:block"
+      />
+    </main>
   );
 }
 
 function RootError({ error, reset }: ErrorComponentProps) {
   return (
     <div className="bg-background text-foreground flex min-h-screen flex-col items-center justify-center gap-4">
-      <h1 className="text-4xl font-bold">Oops</h1>
+      <h1 className="display text-4xl">Oops</h1>
       <p className="text-muted-foreground">
         Something went wrong. Please try again.
       </p>

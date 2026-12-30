@@ -6,6 +6,7 @@ import { Menu, X } from 'lucide-react';
 import { useSession } from '@/core/auth/client';
 import { Link } from '@/core/i18n/navigation';
 import { envConfigs } from '@/config';
+import { cn } from '@/lib/utils';
 import { m } from '@/paraglide/messages.js';
 import { LocaleSelector } from '@/components/locale-selector';
 import { SiteUserMenu } from '@/components/site-user-menu';
@@ -21,33 +22,41 @@ export interface NavLink {
 const isExternalHref = (href: string) => /^https?:\/\//.test(href);
 
 const ctaClass =
-  'bg-dusk focus-visible:ring-ring inline-flex h-9 items-center rounded-md px-4 text-sm font-semibold text-white outline-none hover:brightness-110 focus-visible:ring-2';
+  'bg-foreground text-background hover:bg-foreground/85 focus-visible:ring-ring inline-flex h-10 items-center rounded-md px-4 text-sm font-semibold transition-colors outline-none focus-visible:ring-2';
 
 export function SiteHeader({
   navLinks,
   ctaHref = '/settings',
+  tinted,
 }: {
   navLinks?: NavLink[];
   /** Where the main button leads. */
   ctaHref?: string;
+  /** Sit on the muted ground instead of the page background. */
+  tinted?: boolean;
 }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const { data: session } = useSession();
   const user = session?.user;
 
   return (
-    <header className="bg-background/90 text-foreground sticky top-0 z-50 w-full backdrop-blur-md">
-      <div className="mx-auto flex h-16 max-w-[90rem] items-center gap-10 px-4 sm:px-6">
+    <header
+      className={cn(
+        'text-foreground sticky top-0 z-50 w-full',
+        tinted ? 'bg-muted' : 'bg-background'
+      )}
+    >
+      <div className="mx-auto flex h-16 max-w-7xl items-center gap-10 px-4 sm:px-6 min-[83rem]:px-0">
         {/* Brand */}
         <Link href="/" className="flex items-center gap-2.5">
           <img src={envConfigs.app_logo} alt="" className="size-8" />
-          <span className="font-serif text-2xl font-semibold italic">
+          <span className="wordmark text-lg whitespace-nowrap">
             {envConfigs.app_name}
           </span>
         </Link>
 
         {/* Desktop nav */}
-        <nav className="hidden items-center gap-6 md:flex">
+        <nav className="ml-auto hidden items-center gap-7 md:flex">
           {navLinks?.map((link) =>
             isExternalHref(link.href) ? (
               <a
@@ -73,7 +82,7 @@ export function SiteHeader({
         </nav>
 
         {/* Desktop actions */}
-        <div className="ml-auto hidden items-center gap-3 md:flex">
+        <div className="hidden items-center gap-3 md:flex">
           <LocaleSelector />
           {user ? (
             <SiteUserMenu
@@ -85,7 +94,7 @@ export function SiteHeader({
             <>
               <Link
                 href="/sign-in"
-                className="hover:bg-secondary focus-visible:ring-ring inline-flex h-9 items-center rounded-md border px-4 text-sm font-semibold outline-none focus-visible:ring-2"
+                className="hover:bg-secondary focus-visible:ring-ring inline-flex h-10 items-center rounded-md px-4 text-sm font-semibold outline-none focus-visible:ring-2"
               >
                 {m['common.sign.sign_in_title']()}
               </Link>
@@ -118,7 +127,7 @@ export function SiteHeader({
                   href={link.href}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-muted-foreground hover:bg-accent hover:text-foreground rounded-md px-3 py-2 text-sm transition-colors"
+                  className="hover:bg-accent rounded-md px-3 py-2.5 text-base font-medium transition-colors"
                   onClick={() => setMobileOpen(false)}
                 >
                   {link.label}
@@ -128,7 +137,7 @@ export function SiteHeader({
                   key={link.href}
                   href={link.href}
                   target={link.external ? '_blank' : undefined}
-                  className="text-muted-foreground hover:bg-accent hover:text-foreground rounded-md px-3 py-2 text-sm transition-colors"
+                  className="hover:bg-accent rounded-md px-3 py-2.5 text-base font-medium transition-colors"
                   onClick={() => setMobileOpen(false)}
                 >
                   {link.label}

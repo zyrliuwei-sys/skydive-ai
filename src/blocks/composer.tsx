@@ -13,10 +13,10 @@ import { toast } from 'sonner';
 import { useSession } from '@/core/auth/client';
 import { useRouter } from '@/core/i18n/navigation';
 import {
-  generationModels,
-  modeFor,
+  findGenerationModel,
+  modelsByMode,
   resolveSettings,
-  type GenerationMedia,
+  type GenerationMode,
   type GenerationSettings,
   type GenerationView,
 } from '@/config/generation';
@@ -28,6 +28,13 @@ import { m } from '@/paraglide/messages.js';
 
 const IMAGE_TYPES = ['image/jpeg', 'image/png'];
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
+
+const TOOLS: { mode: GenerationMode; label: () => string }[] = [
+  { mode: 'text-to-video', label: m['landing.workflows.text_to_video.tab'] },
+  { mode: 'image-to-video', label: m['landing.workflows.image_to_video.tab'] },
+  { mode: 'text-to-image', label: m['landing.workflows.text_to_image.tab'] },
+  { mode: 'image-edit', label: m['landing.workflows.image_edit.tab'] },
+];
 
 function Chip<T extends string | number>({
   label,
@@ -51,7 +58,7 @@ function Chip<T extends string | number>({
         onChange={(e) =>
           onChange(options.find((o) => String(o) === e.target.value) as T)
         }
-        className="focus-visible:ring-ring h-9 cursor-pointer appearance-none rounded-md bg-white/10 pr-7 pl-3 text-sm text-white transition-colors outline-none hover:bg-white/15 focus-visible:ring-2 [&>option]:text-black"
+        className="focus-visible:ring-ring bg-secondary hover:bg-border [&>option]:bg-card h-10 cursor-pointer appearance-none rounded-md pr-8 pl-3 text-sm font-medium transition-colors outline-none focus-visible:ring-2"
       >
         {options.map((o) => (
           <option key={o} value={o}>
@@ -59,12 +66,12 @@ function Chip<T extends string | number>({
           </option>
         ))}
       </select>
-      <ChevronDown className="pointer-events-none absolute right-2 size-3.5 text-white/70" />
+      <ChevronDown className="pointer-events-none absolute right-2.5 size-3.5 opacity-70" />
     </label>
   );
 }
 
-function MediaTab({
+function ToolTab({
   active,
   onClick,
   children,
@@ -79,25 +86,25 @@ function MediaTab({
       aria-pressed={active}
       onClick={onClick}
       className={cn(
-        'focus-visible:ring-ring h-9 -skew-x-12 rounded-md px-5 text-sm font-semibold outline-none focus-visible:ring-2',
+        'focus-visible:ring-ring h-11 rounded-md px-3 text-sm font-semibold transition-colors outline-none focus-visible:ring-2 sm:text-base',
         active
-          ? 'bg-white text-black'
-          : 'bg-black/45 text-white hover:bg-black/65'
+          ? 'bg-foreground text-background'
+          : 'text-muted-foreground hover:text-foreground'
       )}
     >
-      <span className="block skew-x-12">{children}</span>
+      {children}
     </button>
   );
 }
 
 /** Prompt box used on the homepage hero and the create page. */
 export function Composer({
-  initialMedia = 'video',
+  initialMode = 'text-to-video',
   initialPrompt = '',
   restoreDraft,
   onCreated,
 }: {
-  initialMedia?: GenerationMedia;
+  initialMode?: GenerationMode;
   initialPrompt?: string;
   /** Pick up what a visitor typed before signing in. */
   restoreDraft?: boolean;
@@ -107,22 +114,26 @@ export function Composer({
   const queryClient = useQueryClient();
   const { data: session } = useSession();
   const fileRef = useRef<HTMLInputElement>(null);
-  const [media, setMedia] = useState<GenerationMedia>(initialMedia);
+  const [mode, setMode] = useState<GenerationMode>(initialMode);
   const [prompt, setPrompt] = useState(initialPrompt);
   const [imageUrl, setImageUrl] = useState<string | null>(null);
+  const [modelId, setModelId] = useState<string>();
   const [chosen, setChosen] = useState<GenerationSettings>({});
 
   useEffect(() => {
     if (!restoreDraft) return;
     const draft = takeDraft();
     if (!draft || initialPrompt) return;
-    setMedia(draft.media);
+    setMode(draft.mode);
     setPrompt(draft.prompt);
+    setModelId(draft.model);
+    setChosen(draft.settings ?? {});
     // Once, on arrival.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const model = generationModels[modeFor(media, !!imageUrl)];
+  const options = modelsByMode[mode];
+  const model = findGenerationModel(mode, modelId) ?? options[0];
   const settings = resolveSettings(model, chosen);
   const cost = model.cost(settings);
   const set = (patch: GenerationSettings) =>
@@ -130,7 +141,7 @@ export function Composer({
 
   function requireSignIn(): boolean {
     if (session?.user) return false;
-    saveDraft({ media, prompt });
+    saveDraft({ mode, prompt, model: model.model, settings });
     router.push(`/sign-in?callbackUrl=${encodeURIComponent('/create')}`);
     return true;
   }
@@ -153,8 +164,9 @@ export function Composer({
     mutationFn: () =>
       apiPost<GenerationView>('/api/generations', {
         mode: model.mode,
+        model: model.model,
         prompt,
-        imageUrl: imageUrl ?? undefined,
+        imageUrl: model.needsImage ? (imageUrl ?? undefined) : undefined,
         ...settings,
       }),
     onSuccess: (generation) => {
@@ -183,28 +195,37 @@ export function Composer({
       toast.error(m['composer.too_short']());
       return;
     }
+    if (prompt.trim().length > model.maxPrompt) {
+      toast.error(m['composer.prompt_limit']({ count: model.maxPrompt }));
+      return;
+    }
     if (requireSignIn()) return;
+    if (model.needsImage && !imageUrl) {
+      toast.error(m['composer.needs_image']());
+      return;
+    }
     generate.mutate();
   }
 
-  const placeholder =
-    media === 'video'
-      ? imageUrl
-        ? m['composer.placeholder_animate']()
-        : m['composer.placeholder_video']()
-      : imageUrl
-        ? m['composer.placeholder_edit']()
-        : m['composer.placeholder_image']();
+  const placeholder = {
+    'text-to-video': m['composer.placeholder_video'],
+    'image-to-video': m['composer.placeholder_animate'],
+    'text-to-image': m['composer.placeholder_image'],
+    'image-edit': m['composer.placeholder_edit'],
+  }[mode]();
 
   return (
-    <div className="w-full text-white">
-      <div className="mb-3 flex gap-1.5 pl-2">
-        <MediaTab active={media === 'video'} onClick={() => setMedia('video')}>
-          {m['composer.video']()}
-        </MediaTab>
-        <MediaTab active={media === 'image'} onClick={() => setMedia('image')}>
-          {m['composer.image']()}
-        </MediaTab>
+    <div className="bg-card text-card-foreground w-full rounded-2xl p-3 text-left shadow-[0_24px_60px_-24px_oklch(0.25_0.05_265/0.35)]">
+      <div className="bg-muted mb-4 grid grid-cols-2 gap-1 rounded-lg p-1 md:grid-cols-4">
+        {TOOLS.map((tool) => (
+          <ToolTab
+            key={tool.mode}
+            active={mode === tool.mode}
+            onClick={() => setMode(tool.mode)}
+          >
+            {tool.label()}
+          </ToolTab>
+        ))}
       </div>
 
       <form
@@ -212,17 +233,18 @@ export function Composer({
           e.preventDefault();
           submit();
         }}
-        className="rounded-3xl border border-white/20 bg-black/55 p-3 backdrop-blur-xl focus-within:border-white/45 sm:p-4"
       >
-        <div className="flex gap-3 sm:gap-4">
-          <div className="relative shrink-0">
+        <div className="flex gap-3 px-1 sm:gap-4 sm:px-2">
+          <div
+            className={cn('relative shrink-0', !model.needsImage && 'hidden')}
+          >
             <button
               type="button"
               onClick={() => {
                 if (!requireSignIn()) fileRef.current?.click();
               }}
               disabled={upload.isPending}
-              className="focus-visible:ring-ring flex h-24 w-18 flex-col items-center justify-center gap-1.5 overflow-hidden rounded-xl bg-white/10 text-xs text-white/80 transition-colors outline-none hover:bg-white/15 focus-visible:ring-2 sm:h-28 sm:w-22"
+              className="focus-visible:ring-ring bg-secondary hover:bg-border flex h-24 w-18 flex-col items-center justify-center gap-1.5 overflow-hidden rounded-md text-xs font-medium transition-colors outline-none focus-visible:ring-2 sm:w-24"
             >
               {imageUrl ? (
                 <img src={imageUrl} alt="" className="size-full object-cover" />
@@ -243,7 +265,7 @@ export function Composer({
                 type="button"
                 onClick={() => setImageUrl(null)}
                 aria-label={m['composer.remove_image']()}
-                className="absolute -top-2 -right-2 flex size-6 items-center justify-center rounded-full bg-white text-black"
+                className="bg-foreground text-background absolute -top-2 -right-2 flex size-6 items-center justify-center rounded-full"
               >
                 <X className="size-3.5" />
               </button>
@@ -277,14 +299,21 @@ export function Composer({
             maxLength={model.maxPrompt}
             aria-label={m['composer.prompt_label']()}
             placeholder={placeholder}
-            className="h-24 min-w-0 flex-1 resize-none bg-transparent pt-1 text-base leading-relaxed outline-none placeholder:text-white/65 sm:h-28 sm:text-lg"
+            className="placeholder:text-muted-foreground h-24 min-w-0 flex-1 resize-none bg-transparent pt-1 text-base leading-relaxed outline-none sm:text-xl sm:leading-relaxed"
           />
         </div>
 
-        <div className="mt-3 flex flex-wrap items-center gap-2">
-          <span className="px-1 text-sm font-medium text-white/80">
-            {model.label}
-          </span>
+        <div className="mt-3 flex flex-wrap items-center gap-2 sm:px-1 sm:pb-1">
+          <Chip
+            label={m['composer.model']()}
+            value={model.model}
+            options={options.map((option) => option.model)}
+            format={(id) => findGenerationModel(mode, id)?.label ?? id}
+            onChange={(id) => {
+              setModelId(id);
+              setChosen({});
+            }}
+          />
           {model.aspectRatios && settings.aspectRatio && (
             <Chip
               label={m['composer.aspect_ratio']()}
@@ -310,8 +339,11 @@ export function Composer({
               onChange={(duration) => set({ duration })}
             />
           )}
-          <div className="ml-auto flex items-center gap-3">
-            <span className="inline-flex items-center gap-1.5 text-sm text-white/80 tabular-nums">
+          <div className="ml-auto flex flex-wrap items-center justify-end gap-3">
+            <span
+              aria-live="polite"
+              className="text-muted-foreground inline-flex items-center gap-1.5 text-sm font-medium tabular-nums"
+            >
               <Coins className="size-4" />
               {cost === 1
                 ? m['composer.cost_one']()
@@ -320,7 +352,7 @@ export function Composer({
             <button
               type="submit"
               disabled={generate.isPending || upload.isPending}
-              className="bg-dusk focus-visible:ring-ring inline-flex h-11 items-center gap-2 rounded-lg px-5 font-semibold text-white transition-[filter] outline-none hover:brightness-110 focus-visible:ring-2 disabled:opacity-60"
+              className="bg-primary text-primary-foreground hover:bg-primary/90 focus-visible:ring-ring inline-flex h-12 items-center gap-2 rounded-md px-6 font-semibold transition-colors outline-none focus-visible:ring-2 disabled:opacity-60"
             >
               {generate.isPending ? (
                 <LoaderCircle className="size-4 animate-spin" />
@@ -329,13 +361,15 @@ export function Composer({
               )}
               {generate.isPending
                 ? m['composer.generating']()
-                : m['composer.generate']()}
+                : model.media === 'video'
+                  ? m['composer.generate_video']()
+                  : m['composer.generate_image']()}
             </button>
           </div>
         </div>
       </form>
-      {model.mode === 'image-to-video' && (
-        <p className="mt-2 pl-4 text-sm text-white/75">
+      {model.mode === 'image-to-video' && !model.aspectRatios && (
+        <p className="text-muted-foreground mt-3 text-sm">
           {m['composer.animate_hint']()}
         </p>
       )}

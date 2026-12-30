@@ -44,14 +44,14 @@ export class SeeApiProvider implements AIProvider {
   }: {
     params: AIGenerateParams;
   }): Promise<AITaskResult> {
-    const { endpoint, input, idempotencyKey } = params.options;
+    const { endpoint, input, provider, idempotencyKey } = params.options;
     return this.request('/v1/generations', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         'Idempotency-Key': idempotencyKey,
       },
-      body: JSON.stringify({ model: params.model, endpoint, input }),
+      body: JSON.stringify({ model: params.model, endpoint, provider, input }),
     });
   }
 
