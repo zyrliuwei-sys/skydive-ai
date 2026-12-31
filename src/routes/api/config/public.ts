@@ -35,6 +35,7 @@ const publicKeys = [
   'alipay_enabled',
   'wechat_enabled',
   'google_analytics_id',
+  'clarity_project_id',
   'plausible_domain',
   'plausible_src',
   'footer_badges',

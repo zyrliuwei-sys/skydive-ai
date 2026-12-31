@@ -224,10 +224,16 @@ export function getSettingGroups(): SettingGroup[] {
       tab: 'analytics',
     },
     {
+      name: 'clarity',
+      title: 'Microsoft Clarity',
+      description: 'Heatmaps and session recordings from Microsoft Clarity',
+      tab: 'analytics',
+    },
+    {
       name: 'cookie_consent',
       title: 'Cookie Consent',
       description:
-        'Show a cookie banner to visitors. Until they accept, Google Analytics runs in Consent Mode (no cookies) and the AdSense script is not loaded. Plausible is cookieless and unaffected.',
+        'Show a cookie banner to visitors. Until they accept, Google Analytics runs in Consent Mode (no cookies) and the AdSense and Clarity scripts are not loaded. Plausible is cookieless and unaffected.',
       tab: 'analytics',
     },
 
@@ -1068,6 +1074,17 @@ export function getSettings(): Setting[] {
       placeholder: 'https://plausible.example.com/js/pa-XXXXX.js',
       tip: 'Paste the complete site-specific script URL from Plausible, or leave blank to use the legacy cloud script. Accepts a same-site proxy path (e.g. /js/script.js) or an https URL on plausible.io or stats.cadcraft.org; another self-hosted domain must be listed in the server env PLAUSIBLE_SCRIPT_HOSTS (restart or redeploy, no rebuild)',
       group: 'plausible',
+      tab: 'analytics',
+    },
+
+    // ─── Analytics / Microsoft Clarity ───────────────────────────────
+    {
+      name: 'clarity_project_id',
+      title: 'Project ID',
+      type: 'text',
+      placeholder: 'abc123def4',
+      tip: 'The ID in the project URL: clarity.microsoft.com/projects/view/<ID>. Use a separate project for each site. Admin and account pages are never recorded.',
+      group: 'clarity',
       tab: 'analytics',
     },
 

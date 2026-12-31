@@ -291,6 +291,9 @@ test('the Plausible script must come from plausible.io or a deployment-listed ho
     isValidEmbedSetting('plausible_src', 'http://plausible.io/js/script.js'),
     false
   );
+  assert.equal(isValidEmbedSetting('clarity_project_id', 'abc123def4'), true);
+  for (const id of ["x';alert(1)//", '../evil', 'https://evil.example'])
+    assert.equal(isValidEmbedSetting('clarity_project_id', id), false, id);
   assert.equal(isValidEmbedSetting('plausible_src', '/js/script.js'), true);
   for (const src of [
     '//evil.example/x.js',
