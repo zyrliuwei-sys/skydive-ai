@@ -34,6 +34,8 @@ export const userEvents = {
   paywall_hit: { tone: 'amber', client: true },
   // Server only: recordEvent({ userId, kind: 'risk_flagged', detail }).
   risk_flagged: { tone: 'red' },
+  // Server only: a prompt, upload or result that failed the content check.
+  content_blocked: { tone: 'red' },
 } satisfies Record<string, EventDefinition>;
 
 export type UserEventKind = keyof typeof userEvents;

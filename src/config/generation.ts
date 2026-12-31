@@ -253,6 +253,8 @@ export interface GenerationView {
   modelLabel: string;
   prompt: string;
   status: 'processing' | 'success' | 'failed';
+  /** Failed because the result did not pass the content check. */
+  blocked: boolean;
   aspectRatio?: string;
   costCredits: number;
   assets: { type: string; url: string }[];

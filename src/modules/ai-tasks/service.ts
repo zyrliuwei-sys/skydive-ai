@@ -97,21 +97,30 @@ export async function attachProviderTask(id: string, providerTaskId: string) {
     .where(and(eq(aiTask.id, id), inArray(aiTask.status, ACTIVE_STATUSES)));
 }
 
+/** Keep interim data on an unfinished task. A settled task is left alone. */
+export async function saveTaskProgress(id: string, taskResult: unknown) {
+  await db()
+    .update(aiTask)
+    .set({ taskResult: JSON.stringify(taskResult) })
+    .where(and(eq(aiTask.id, id), inArray(aiTask.status, ACTIVE_STATUSES)));
+}
+
 /**
  * Update task status. Success and failure are final: a late or concurrent
  * update is ignored, so a task is refunded at most once and never both
- * refunded and delivered. The refund commits with the status.
+ * refunded and delivered. The refund commits with the status. Returns whether
+ * this call was the one that changed the task.
  */
 export async function updateTask(params: {
   taskId: string;
   status: AITaskStatus;
   taskResult?: any;
-}) {
+}): Promise<boolean> {
   const { taskId, status, taskResult } = params;
 
   const task = await findTask(taskId);
   if (!task) throw new Error('Task not found');
-  if (!ACTIVE_STATUSES.includes(task.status)) return;
+  if (!ACTIVE_STATUSES.includes(task.status)) return false;
 
   const updateData: Partial<typeof aiTask.$inferInsert> = { status };
   if (taskResult) updateData.taskResult = JSON.stringify(taskResult);
@@ -137,8 +146,9 @@ export async function updateTask(params: {
       q.update(aiTask).set(updateData).where(eq(aiTask.id, taskId)),
       ...(refund ? refund.steps(q) : []),
     ]);
+    return true;
   } catch (error) {
-    if (error instanceof AtomicGuardError) return; // settled by another request
+    if (error instanceof AtomicGuardError) return false; // settled by another request
     throw error;
   }
 }

@@ -59,10 +59,36 @@ export class SeeApiProvider implements AIProvider {
     return this.request(`/v1/generations/${encodeURIComponent(taskId)}`);
   }
 
-  private async request(
-    path: string,
-    init: RequestInit = {}
-  ): Promise<AITaskResult> {
+  /**
+   * Start a content check. Resending the same key with an identical body
+   * returns the original check without another charge.
+   */
+  async startCheck(params: {
+    model: string;
+    endpoint: string;
+    input: Record<string, unknown>;
+    idempotencyKey: string;
+  }): Promise<SeeApiCheck> {
+    const { model, endpoint, input, idempotencyKey } = params;
+    return toCheck(
+      await this.fetchJson('/v1/inferences', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Idempotency-Key': idempotencyKey,
+        },
+        body: JSON.stringify({ model, endpoint, provider: 'seeapi', input }),
+      })
+    );
+  }
+
+  async getCheck(id: string): Promise<SeeApiCheck> {
+    return toCheck(
+      await this.fetchJson(`/v1/inferences/${encodeURIComponent(id)}`)
+    );
+  }
+
+  private async fetchJson(path: string, init: RequestInit = {}): Promise<any> {
     let response: Response;
     let data: any;
     try {
@@ -91,6 +117,14 @@ export class SeeApiProvider implements AIProvider {
         response.status
       );
     }
+    return data;
+  }
+
+  private async request(
+    path: string,
+    init: RequestInit = {}
+  ): Promise<AITaskResult> {
+    const data = await this.fetchJson(path, init);
     const generation = data?.generation;
     if (typeof generation?.id !== 'string') {
       throw new SeeApiError('SeeAPI returned an unexpected response', true);
@@ -109,6 +143,49 @@ export class SeeApiProvider implements AIProvider {
       },
     };
   }
+}
+
+/**
+ * `error` means there is no verdict: the check failed or covered only part of
+ * the file. It must never be read as a pass.
+ */
+export interface SeeApiCheck {
+  id: string;
+  state: 'pending' | 'clean' | 'flagged' | 'error';
+  /** Matched labels, e.g. sexual_explicit or nudity. */
+  categories: string[];
+}
+
+function toCheck(data: any): SeeApiCheck {
+  if (typeof data?.id !== 'string') {
+    throw new SeeApiError('SeeAPI returned an unexpected response', true);
+  }
+  const { id, status } = data;
+  if (status === 'queued' || status === 'processing') {
+    return { id, state: 'pending', categories: [] };
+  }
+  const verdict = status === 'succeeded' ? data.result?.data : undefined;
+  if (typeof verdict?.flagged !== 'boolean') {
+    return { id, state: 'error', categories: [] };
+  }
+  if (verdict.flagged) {
+    return { id, state: 'flagged', categories: flaggedLabels(verdict) };
+  }
+  const partial = verdict.output?.sampling_complete === false;
+  return { id, state: partial ? 'error' : 'clean', categories: [] };
+}
+
+/** Text checks score each category; image and video checks list labels. */
+function flaggedLabels(verdict: any): string[] {
+  const labels: unknown[] = [];
+  for (const [name, value] of Object.entries<any>(verdict.categories ?? {})) {
+    if (Array.isArray(value)) labels.push(...value);
+    else if (value?.flagged === true) labels.push(name);
+  }
+  for (const frame of verdict.output?.frames ?? []) {
+    labels.push(...(frame?.nsfw ?? []), ...(frame?.special ?? []));
+  }
+  return [...new Set(labels.map(String))];
 }
 
 function mapSeeApiStatus(status: string): AITaskStatus {

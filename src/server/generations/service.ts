@@ -16,10 +16,20 @@ import {
   createTask,
   findTask,
   getTasks,
+  saveTaskProgress,
   updateTask,
 } from '@/modules/ai-tasks/service';
 import { getAllConfigs } from '@/modules/config/service';
+import { getBalance } from '@/modules/credits/service';
+import { recordEvent } from '@/modules/events/service';
 import { getStorage } from '@/modules/storage/service';
+
+import {
+  checkInputs,
+  CheckUnavailableError,
+  reviewAssets,
+  type AssetReview,
+} from './moderation';
 
 /** A message that is safe to show the user. */
 export class GenerationError extends Error {}
@@ -62,6 +72,40 @@ async function assertOwnUpload(imageUrl: string) {
   }
 }
 
+/** Refuse a prompt or photo that fails the content check, before charging. */
+async function assertAllowed(
+  userId: string,
+  provider: SeeApiProvider,
+  prompt: string,
+  imageUrl?: string
+) {
+  let blocked: Awaited<ReturnType<typeof checkInputs>>;
+  try {
+    blocked = await checkInputs(provider, prompt, imageUrl);
+  } catch (error) {
+    if (!(error instanceof CheckUnavailableError)) throw error;
+    console.error(`[generation] content check: ${error.message}`);
+    // No verdict is not a pass.
+    throw new GenerationError(
+      'The safety check is not responding. Nothing was charged. Please try again in a minute.'
+    );
+  }
+  if (!blocked) return;
+  await recordEvent({
+    userId,
+    kind: 'content_blocked',
+    detail: {
+      stage: blocked.stage,
+      categories: blocked.categories.join(', ').slice(0, 200),
+    },
+  });
+  throw new GenerationError(
+    blocked.stage === 'prompt'
+      ? 'This prompt goes against our content rules. Change it and try again.'
+      : 'This photo goes against our content rules. Choose another one.'
+  );
+}
+
 export async function startGeneration(
   userId: string,
   request: GenerationRequest
@@ -85,6 +129,17 @@ export async function startGeneration(
   }
 
   const settings = resolveSettings(model, request);
+  // createTask() is what enforces this; asking first saves a pointless check.
+  if ((await getBalance(userId)) < model.cost(settings)) {
+    throw new GenerationError('Insufficient credits');
+  }
+  await assertAllowed(
+    userId,
+    provider,
+    request.prompt,
+    model.needsImage ? request.imageUrl : undefined
+  );
+
   let task: Task;
   try {
     task = await createTask({
@@ -152,16 +207,19 @@ async function advance(
         });
         await attachProviderTask(task.id, submitted.taskId);
       }
+    } else if (task.taskResult) {
+      await review(task, provider, JSON.parse(task.taskResult));
     } else {
       const result = await provider.query({ taskId: task.taskId });
       if (result.taskStatus === 'success') {
-        // Succeeded without a file is a failure to the user: refund it.
-        const delivered = result.taskResult.assets.length > 0;
-        await updateTask({
-          taskId: task.id,
-          status: delivered ? AITaskStatus.SUCCESS : AITaskStatus.FAILED,
-          taskResult: result.taskResult,
-        });
+        const { assets } = result.taskResult;
+        if (assets.length > 0) {
+          // The user sees nothing until the files pass the content check.
+          await review(task, provider, { assets, startedAt: Date.now() });
+        } else {
+          // Succeeded without a file is a failure to the user: refund it.
+          await updateTask({ taskId: task.id, status: AITaskStatus.FAILED });
+        }
       } else if (result.taskStatus === 'failed') {
         await updateTask({ taskId: task.id, status: AITaskStatus.FAILED });
       }
@@ -176,6 +234,44 @@ async function advance(
     }
   }
   return (await findTask(task.id)) ?? task;
+}
+
+/** Check finished files, then deliver them or withhold them and refund. */
+async function review(task: Task, provider: SeeApiProvider, from: AssetReview) {
+  // Saved first, so every later check sends the same file addresses.
+  if (!task.taskResult) await saveTaskProgress(task.id, from);
+  const { verdict, review, categories } = await reviewAssets(
+    provider,
+    task.id,
+    from
+  );
+  if (verdict === 'pending') {
+    await saveTaskProgress(task.id, review);
+  } else if (verdict === 'clean') {
+    await updateTask({
+      taskId: task.id,
+      status: AITaskStatus.SUCCESS,
+      taskResult: { assets: review.assets },
+    });
+  } else {
+    const blocked = verdict === 'flagged';
+    const settled = await updateTask({
+      taskId: task.id,
+      status: AITaskStatus.FAILED,
+      taskResult: blocked ? { blocked, categories } : { unchecked: true },
+    });
+    if (blocked && settled) {
+      await recordEvent({
+        userId: task.userId,
+        kind: 'content_blocked',
+        detail: {
+          stage: 'result',
+          categories: categories.join(', ').slice(0, 200),
+          taskId: task.id,
+        },
+      });
+    }
+  }
 }
 
 /** The user's own task, refreshed from the provider; null if not theirs. */
@@ -200,6 +296,7 @@ export async function listGenerations(
 function toView(task: Task): GenerationView {
   const options = JSON.parse(task.options || '{}');
   const mode = options.mode as GenerationMode;
+  const result = JSON.parse(task.taskResult || '{}');
   const known = GENERATION_MODES.includes(mode);
   return {
     id: task.id,
@@ -217,10 +314,8 @@ function toView(task: Task): GenerationView {
           : 'failed',
     aspectRatio: options.settings?.aspectRatio,
     costCredits: task.costCredits,
-    assets:
-      task.status === AITaskStatus.SUCCESS
-        ? (JSON.parse(task.taskResult || '{}').assets ?? [])
-        : [],
+    blocked: task.status === AITaskStatus.FAILED && result.blocked === true,
+    assets: task.status === AITaskStatus.SUCCESS ? (result.assets ?? []) : [],
     createdAt: task.createdAt.toISOString(),
   };
 }

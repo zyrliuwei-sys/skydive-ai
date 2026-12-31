@@ -82,6 +82,8 @@ function Creation({ initial }: { initial: GenerationView }) {
                 ? m['create.processing_video']()
                 : m['create.processing_image']()}
             </>
+          ) : item.blocked ? (
+            m['create.blocked']()
           ) : (
             m['create.failed']()
           )}
